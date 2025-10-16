@@ -14,7 +14,9 @@ const transporter = nodemailer.createTransport({
   auth: {
     user: "kalendar.skolavrchlabi@gmail.com",
     pass: process.env.GMAIL_PASSWD
-  }
+  },
+  logger: true,
+  debug: true
 });
 
 exports.getResetPassword = (req, res, next) => {
