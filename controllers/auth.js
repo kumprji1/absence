@@ -7,6 +7,8 @@ const moment = require("moment");
 const nodemailer = require("nodemailer");
 // const sendgridTransport = require('nodemailer-sendgrid-transport');
 
+console.log('GMAIL_PASSWD length: ', process.env.GMAIL_PASSWD.length);
+
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
