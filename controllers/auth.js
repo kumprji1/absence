@@ -85,7 +85,7 @@ exports.getLogin = (req, res, next) => {
 };
 
 exports.postLogin = (req, res, next) => {
-  const email = req.body.email.toLowerCase();
+  const email = req.body.email.trim().toLowerCase();
   const password = req.body.password;
   User.findOne({ email: email }).then(user => {
     if (!user) {

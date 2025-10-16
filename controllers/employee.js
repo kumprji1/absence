@@ -19,11 +19,11 @@ const transporter = nodemailer.createTransport({
 
 // směrovač na výpisy absencí, podle pracoviště uživatele
 exports.getHome = (req, res, next) => {
-  if (req.user.workplace === "vrchlabi" || req.user.workplace === "vse") {
-    return res.redirect("/vrchlabi");
+  if (req.user.workplace === "caslav" || req.user.workplace === "vse") {
+    return res.redirect("/caslav");
   }
-  if (req.user.workplace === "dvur") {
-    return res.redirect("/dvur");
+  if (req.user.workplace === "kutna_hora") {
+    return res.redirect("/kutna_hora");
   }
   if (req.user.workplace === "hradec") {
     return res.redirect("/hradec");
@@ -33,14 +33,14 @@ exports.getHome = (req, res, next) => {
   }
 };
 
-exports.getVrchlabi = (req, res, next) => {
-  if (req.user.workplace === "vse" || req.user.workplace === "vrchlabi") {
+exports.getCaslav = (req, res, next) => {
+  if (req.user.workplace === "vse" || req.user.workplace === "caslav") {
     var dateNoow = new Date();
     dateNoow = moment(dateNoow)
       .add(3600000, "ms")
       .toDate();
 
-    return Event.find({ toDate: { $gt: dateNoow }, access: "vrchlabi" }).then(
+    return Event.find({ toDate: { $gt: dateNoow }, access: "caslav" }).then(
       events => {
         if (!events) {
           return next();
@@ -78,7 +78,7 @@ exports.getVrchlabi = (req, res, next) => {
         // console.log('Arrays of Dates: ', arrayOfDates);
         return res.render("employee/home", {
           events: sortedEvents,
-          workplaceOfEvent: "vrchlabi",
+          workplaceOfEvent: "caslav",
           workplaceOfUser: req.user.workplace,
           userIdAdded: req.user._id,
           dates: arrayOfDates,
@@ -93,13 +93,13 @@ exports.getVrchlabi = (req, res, next) => {
   next();
 };
 
-exports.getDvur = (req, res, next) => {
-  if (req.user.workplace === "vse" || req.user.workplace === "dvur") {
+exports.getKutnaHora = (req, res, next) => {
+  if (req.user.workplace === "vse" || req.user.workplace === "kutna_hora") {
     var dateNoow = new Date();
     dateNoow = moment(dateNoow)
       .add(3600000, "ms")
       .toDate();
-    return Event.find({ toDate: { $gt: dateNoow }, access: "dvur" })
+    return Event.find({ toDate: { $gt: dateNoow }, access: "kutna_hora" })
       .then(events => {
         // console.log(events);
         let sortedEvents = events.sort(sortUtil);
@@ -128,7 +128,7 @@ exports.getDvur = (req, res, next) => {
 
         return res.render("employee/home", {
           events: sortedEvents,
-          workplaceOfEvent: "dvur",
+          workplaceOfEvent: "kutna_hora",
           workplaceOfUser: req.user.workplace,
           userIdAdded: req.user._id,
           dates: arrayOfDates,
@@ -145,102 +145,6 @@ exports.getDvur = (req, res, next) => {
   next();
 };
 
-exports.getTrutnov = (req, res, next) => {
-  if (req.user.workplace === "vse" || req.user.workplace === "trutnov") {
-    var dateNoow = new Date();
-    dateNoow = moment(dateNoow)
-      .add(3600000, "ms")
-      .toDate();
-    return Event.find({ toDate: { $gt: dateNoow }, access: "trutnov" }).then(
-      events => {
-        let sortedEvents = events.sort(sortUtil);
-        let arrayOfDates = [];
-        let formattedDatesFrom = [];
-        let formattedDatesTo = [];
-
-        for (i = 0; i < sortedEvents.length; i++) {
-          var fromDate = sortedEvents[i].fromDate;
-          var toDate = sortedEvents[i].toDate;
-
-          if (
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 2 &&
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 3
-          ) {
-            dateUtil.findDates(fromDate, toDate, allDatesOfEvent => {
-              dateUtil.addToArrayOfDates(allDatesOfEvent, arrayOfDates);
-            });
-          }
-
-          formattedDatesFrom.push(dateUtil.getFormattedDateWithTime(fromDate));
-          formattedDatesTo.push(dateUtil.getFormattedDateWithTime(toDate));
-        }
-        return res.render("employee/home", {
-          events: sortedEvents,
-          workplaceOfEvent: "trutnov",
-          workplaceOfUser: req.user.workplace,
-          userIdAdded: req.user._id,
-          dates: arrayOfDates,
-          // dates: undefined,
-          formatDatesFrom: formattedDatesFrom,
-          formatDatesTo: formattedDatesTo,
-          numOfEmployees: 15,
-          csrfToken: req.csrfToken()
-        });
-      }
-    );
-  }
-  next();
-};
-
-exports.getHradec = (req, res, next) => {
-  if (req.user.workplace === "vse" || req.user.workplace === "hradec") {
-    var dateNoow = new Date();
-    dateNoow = moment(dateNoow)
-      .add(3600000, "ms")
-      .toDate();
-    return Event.find({ toDate: { $gt: dateNoow }, access: "hradec" }).then(
-      events => {
-        let sortedEvents = events.sort(sortUtil);
-        let arrayOfDates = [];
-        let formattedDatesFrom = [];
-        let formattedDatesTo = [];
-
-        for (i = 0; i < sortedEvents.length; i++) {
-          var fromDate = sortedEvents[i].fromDate;
-          var toDate = sortedEvents[i].toDate;
-
-          if (
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 2 &&
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 3
-          ) {
-            dateUtil.findDates(fromDate, toDate, allDatesOfEvent => {
-              dateUtil.addToArrayOfDates(allDatesOfEvent, arrayOfDates);
-            });
-          }
-
-          formattedDatesFrom.push(dateUtil.getFormattedDateWithTime(fromDate));
-          formattedDatesTo.push(dateUtil.getFormattedDateWithTime(toDate));
-        }
-        return res.render("employee/home", {
-          events: sortedEvents,
-          workplaceOfEvent: "hradec",
-          workplaceOfUser: req.user.workplace,
-          userIdAdded: req.user._id,
-          dates: arrayOfDates,
-          formatDatesFrom: formattedDatesFrom,
-          formatDatesTo: formattedDatesTo,
-          numOfEmployees: 17,
-          csrfToken: req.csrfToken()
-        });
-      }
-    );
-  }
-  next();
-};
 
 exports.getEvent = (req, res, next) => {
   const eventId = req.params.eventId;
@@ -370,14 +274,10 @@ exports.postAddEvent = (req, res, next) => {
         //pak smazat return
         res.redirect("/");
         var workplaceName;
-        if (req.user.workplace === "vrchlabi") {
-          workplaceName = "Vrchlabí";
-        } else if (req.user.workplace === "dvur") {
-          workplaceName = "Dvůr Králové nad Labem";
-        } else if (req.user.workplace === "hradec") {
-          workplaceName = "Hradec Králové";
-        } else if (req.user.workplace === "trutnov") {
-          workplaceName = "Trutnov";
+        if (req.user.workplace === "caslav") {
+          workplaceName = "Čáslav";
+        } else if (req.user.workplace === "kutna_hora") {
+          workplaceName = "Kutná Hora";
         }
 
         return transporter.sendMail({

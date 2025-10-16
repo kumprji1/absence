@@ -35,39 +35,21 @@
               <% if (workplaceOfUser !== 'vse') { %>
               <li class="mobItem"><a href="/add-event">Přidat absenci</a></li>
               <% } %> <% if (workplaceOfUser === 'vse' || workplaceOfUser ===
-              'vrchlabi') { %>
+              'caslav') { %>
               <li class="mobItem">
                 <a
-                  class="<%= event.access === 'vrchlabi' ? 'liActive' : ''%> "
-                  href="/vrchlabi"
-                  >Vrchlabí</a
+                  class="<%= event.access === 'caslav' ? 'liActive' : ''%> "
+                  href="/caslav"
+                  >Čáslav</a
                 >
               </li>
               <% } %> <% if (workplaceOfUser === 'vse' || workplaceOfUser ===
-              'dvur') { %>
+              'kutna_hora') { %>
               <li class="mobItem">
                 <a
-                  class="<%= event.access === 'dvur' ? 'liActive' : ''%> "
-                  href="/dvur"
-                  >Dvůr Králové nad Labem</a
-                >
-              </li>
-              <% } %> <% if (workplaceOfUser === 'vse' || workplaceOfUser ===
-              'hradec') { %>
-              <li class="mobItem">
-                <a
-                  class="<%= event.access === 'hradec' ? 'liActive' : ''%> "
-                  href="/hradec"
-                  >Hradec Králové</a
-                >
-              </li>
-              <% } %> <% if (workplaceOfUser === 'vse' || workplaceOfUser ===
-              'trutnov') { %>
-              <li class="mobItem">
-                <a
-                  class="<%= event.access === 'trutnov' ? 'liActive' : ''%> "
-                  href="/trutnov"
-                  >Trutnov</a
+                  class="<%= event.access === 'kutna_hora' ? 'liActive' : ''%> "
+                  href="/kutna_hora"
+                  >Kutná Hora</a
                 >
               </li>
               <% } %>
@@ -97,10 +79,8 @@
             <div class="content-center-item">
               <p class="label">Pracoviště:</p>
               <p class="dataItem">
-                <% if(event.access === 'dvur') { %> Dvůr Králové nad Labem <% }
-                %> <% if(event.access === 'hradec') { %> Hradec Králové <% } %>
-                <% if(event.access === 'vrchlabi') { %> Vrchlabí <% } %> <%
-                if(event.access === 'trutnov') { %> Trutnov <% } %>
+                <% if(event.access === 'kutna_hora') { %> Kutná Hora <% }
+                %> <% if(event.access === 'caslav') { %> Čáslav <% } %> 
               </p>
             </div>
             <div class="content-center-item">

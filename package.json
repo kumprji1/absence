@@ -23,6 +23,7 @@
     "compression": "^1.7.4",
     "connect-mongodb-session": "^2.3.0",
     "csurf": "^1.11.0",
+    "dotenv": "^17.2.3",
     "ejs": "^3.0.1",
     "express": "^4.17.1",
     "express-session": "^1.17.0",

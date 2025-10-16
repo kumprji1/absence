@@ -10,12 +10,15 @@ const compression = require('compression');
 const moment = require('moment');
 // const serverless = require('serverless-http')
 
-const MONGODB_URI = `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASSWORD}@cluster0-sptrm.mongodb.net/${process.env.MONGO_DEFAULT_DATABASE}`;
+require('dotenv').config();
 
+const MONGODB_URI = `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASSWORD}@cluster0-sptrm.mongodb.net/${process.env.MONGO_DEFAULT_DATABASE}`;
+ 
 const app = express();
 const store = new MongoDBStore({
 	uri: MONGODB_URI,
 	collection: 'sessions',
+	useUnifiedTopology: true
 });
 
 const csrfProtection = csrf();

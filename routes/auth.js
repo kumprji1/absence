@@ -54,12 +54,14 @@ router.post(
                 return true;
             }),
         body('email')
+            .trim()
             .isEmail()
             .withMessage('Zadejte prosím správnou emailovou adresu')
             .custom((value, { req }) => {
-                if (value.split('@')[1] !== 'specialniskolavrchlabi.cz') {
-                    throw new Error('Neregistrujete platnou školní emailovou adresu');
-                }
+                //FIXME: Validace Domény!
+                // if (value.split('@')[1] !== 'specialniskolavrchlabi.cz') {
+                //     throw new Error('Neregistrujete platnou školní emailovou adresu');
+                // }
                 return true;
             })
             .custom((value, { req }) => {

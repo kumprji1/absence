@@ -66,13 +66,9 @@ router.post('/add-event', [
 
 router.get('/home', isAuth, isVerified, employeeController.getHome);
 
-router.get('/vrchlabi', isAuth, isVerified, employeeController.getVrchlabi);
+router.get('/caslav', isAuth, isVerified, employeeController.getCaslav);
 
-router.get('/dvur', isAuth, isVerified, employeeController.getDvur);
-
-router.get('/hradec', isAuth, isVerified, employeeController.getHradec);
-
-router.get('/trutnov', isAuth, isVerified, employeeController.getTrutnov);
+router.get('/kutna_hora', isAuth, isVerified, employeeController.getKutnaHora);
 
 router.get('/', isAuth, isVerified, employeeController.getHome);
 
