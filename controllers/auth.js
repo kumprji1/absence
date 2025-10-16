@@ -10,7 +10,9 @@ const nodemailer = require("nodemailer");
 console.log('GMAIL_PASSWD length: ', process.env.GMAIL_PASSWD.length);
 
 const transporter = nodemailer.createTransport({
-  service: "gmail",
+  host: "smtp.gmail.com",
+  port: 465,      // SSL port
+  secure: true,   // true = SSL, false = STARTTLS
   auth: {
     user: "kalendar.skolavrchlabi@gmail.com",
     pass: process.env.GMAIL_PASSWD
@@ -19,10 +21,11 @@ const transporter = nodemailer.createTransport({
   debug: true
 });
 
-transporter.verify(function(error, success) {
-  if (error) console.log(error);
-  else console.log("Server is ready to take messages");
-}); 
+// Test připojení
+transporter.verify((err, success) => {
+  if (err) console.log("SMTP verify error:", err);
+  else console.log("SMTP server ready");
+});
 
 exports.getResetPassword = (req, res, next) => {
   if (!req.session.isLoggedIn) {
