@@ -7,25 +7,22 @@ const moment = require("moment");
 const nodemailer = require("nodemailer");
 // const sendgridTransport = require('nodemailer-sendgrid-transport');
 
-console.log('GMAIL_PASSWD length: ', process.env.GMAIL_PASSWD.length);
-
 const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,      // SSL port
-  secure: true,   // true = SSL, false = STARTTLS
-  auth: {
-    user: "kalendar.skolavrchlabi@gmail.com",
-    pass: process.env.GMAIL_PASSWD
-  },
-  logger: true,
-  debug: true
-});
+    host: "mail.webglobe.cz",
+    port: 587,            // doporučený port (TLS)
+    secure: false,        // false pro port 587
+    requireTLS: true,
+    auth: {
+      user: process.env.EMAIL_FROM,
+      pass: process.env.EMAIL_PASSWD  // nebo heslo k aplikaci
+    },
+  });
 
-// Test připojení
-transporter.verify((err, success) => {
-  if (err) console.log("SMTP verify error:", err);
-  else console.log("SMTP server ready");
-});
+// // Test připojení
+// transporter.verify((err, success) => {
+//   if (err) console.log("SMTP verify error:", err);
+//   else console.log("SMTP server ready");
+// });
 
 exports.getResetPassword = (req, res, next) => {
   if (!req.session.isLoggedIn) {
@@ -72,7 +69,7 @@ exports.postResetPassword = (req, res, next) => {
         res.redirect("/");
         return transporter.sendMail({
           to: user.email,
-          from: "kalendar.skolavrchlabi@gmail.com",
+          from: process.env.EMAIL_FROM,
           subject: "Změna hesla",
           html: `
                 <p>Změna hesla</p>
@@ -192,7 +189,7 @@ exports.postRegister = (req, res, next) => {
         res.redirect("/");
         return transporter.sendMail({
           to: email,
-          from: "kalendar.skolavrchlabi@gmail.com",
+          from: process.env.EMAIL_FROM,
           subject: "Ověření účtu",
           html: `
             <p>Klikni <a href="${process.env.BACKEND_URL}/verify/${token}">zde</a> pro ověření účtu.</p>

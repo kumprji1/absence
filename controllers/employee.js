@@ -7,15 +7,17 @@ const sortUtil = require("../utils/sortUtil");
 const dateUtil = require("../utils/dateUtil");
 
 const nodemailer = require("nodemailer");
-const sendgridTransport = require("nodemailer-sendgrid-transport");
 
 const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: "kalendar.skolavrchlabi@gmail.com",
-    pass: process.env.GMAIL_PASSWD
-  }
-});
+    host: "mail.webglobe.cz",
+    port: 587,            // doporučený port (TLS)
+    secure: false,        // false pro port 587
+    requireTLS: true,
+    auth: {
+      user: process.env.EMAIL_FROM,
+      pass: process.env.EMAIL_PASSWD  // nebo heslo k aplikaci
+    },
+  });
 
 // směrovač na výpisy absencí, podle pracoviště uživatele
 exports.getHome = (req, res, next) => {
@@ -281,9 +283,8 @@ exports.postAddEvent = (req, res, next) => {
         }
 
         return transporter.sendMail({
-          // to: "gortozcze@gmail.com",
           to: process.env.RECEIVING_EMAIL,
-          from: "kalendar.skolavrchlabi@gmail.com",
+          from: process.env.EMAIL_FROM,
           subject: "Nová absence",
           html: `
                 <p>Byla přidána nová absence.</p>
@@ -362,7 +363,7 @@ exports.postResponse = (req, res, next) => {
         res.redirect(url);
         return transporter.sendMail({
           to: sendTo,
-          from: "kalendar.skolavrchlabi@gmail.com",
+          from: process.env.EMAIL_FROM,
           subject: subjectOfMail,
           html: `
             <p>Absence s důvodem: "${creatorsNoteOfEvent}" byla ${schvalNeschval}</p>
@@ -412,8 +413,7 @@ exports.postInvalidate = (req, res, next) => {
       res.redirect(url);
       return transporter.sendMail({
         to: process.env.RECEIVING_EMAIL,
-        // to: "gortozcze@gmail.com",
-        from: "kalendar.skolavrchlabi@gmail.com",
+        from: process.env.EMAIL_FROM,
         subject: "Absence zrušena",
         html: `
         <p>Absence s důvedem: "${creatorsNoteOfEvent}" byla zrušena.</p>
