@@ -53,6 +53,9 @@
                 >
               </li>
               <% } %>
+              <% if (workplaceOfUser === 'vse') { %>
+              <li class="mobItem"><a href="/users">Uživatelé</a></li>
+              <% } %>
               <li id="liLogout">
                 <form id="formLogout" action="/logout" method="post">
                   <!-- <a class="submit" href="#">Odhlásit se</button> -->

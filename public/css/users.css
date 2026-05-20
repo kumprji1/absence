@@ -1,0 +1,95 @@
+.users-content {
+    margin: 30px 0;
+    padding: 0 10px 40px;
+}
+
+.users-content h1 {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    font-weight: normal;
+}
+
+.users-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.users-table th,
+.users-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+    vertical-align: middle;
+}
+
+.users-table th {
+    background: #fafafa;
+    font-weight: normal;
+}
+
+.users-table tr:last-child td {
+    border-bottom: none;
+}
+
+.user-status {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+.user-status-active {
+    background: #d4edda;
+    color: #155724;
+}
+
+.user-status-inactive {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.users-table form {
+    display: inline;
+    margin: 0;
+}
+
+.users-table .btn-toggle {
+    background: none;
+    border: 1px solid #ccc;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9em;
+    border-radius: 3px;
+}
+
+.users-table .btn-toggle:hover {
+    background: #f0f0f0;
+}
+
+.users-table select {
+    font-family: inherit;
+    font-size: 0.95em;
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    max-width: 100%;
+}
+
+.users-table .admin-row td {
+    color: #888;
+}
+
+.users-table .self-note {
+    font-size: 0.85em;
+    color: #888;
+}
+
+@media (max-width: 768px) {
+    .users-table th:nth-child(3),
+    .users-table td:nth-child(3) {
+        display: none;
+    }
+}

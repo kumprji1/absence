@@ -9,8 +9,15 @@ const express = require('express');
 const employeeController = require('../controllers/employee');
 const isAuth = require('../middleware/is-auth');
 const isVerified = require('../middleware/is-verified');
+const isAdmin = require('../middleware/is-admin');
 
 const router = express.Router();
+
+router.get('/users', isAuth, isVerified, isAdmin, employeeController.getUsers);
+
+router.post('/users/verified', isAuth, isVerified, isAdmin, employeeController.postUserVerified);
+
+router.post('/users/workplace', isAuth, isVerified, isAdmin, employeeController.postUserWorkplace);
 
 router.post('/invalidate', isAuth, isVerified, employeeController.postInvalidate);
 

@@ -41,6 +41,9 @@
                         <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'kutna_hora') { %>
                         <li class="mobItem"><a class="<%= workplaceOfEvent === 'kutna_hora' ? 'liActive' : ''%> " href="/kutna_hora">Kutná Hora</a></li>
                         <% } %>
+                        <% if (workplaceOfUser === 'vse') { %>
+                        <li class="mobItem"><a href="/users">Uživatelé</a></li>
+                        <% } %>
                         <li id="liLogout">
                             <form id="formLogout" action="/logout" method="post">
                                 <!-- <a class="submit" href="#">Odhlásit se</button> -->

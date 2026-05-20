@@ -12,7 +12,7 @@ const moment = require('moment');
 
 require('dotenv').config();
 
-const MONGODB_URI = `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASSWORD}@cluster0-sptrm.mongodb.net/${process.env.MONGO_DEFAULT_DATABASE}`;
+const MONGODB_URI = `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASSWORD}@cluster0.ma4wxjq.mongodb.net/${process.env.MONGO_DEFAULT_DATABASE}`;
  
 const app = express();
 const store = new MongoDBStore({

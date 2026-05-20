@@ -4,25 +4,11 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const moment = require("moment");
 
-const nodemailer = require("nodemailer");
-// const sendgridTransport = require('nodemailer-sendgrid-transport');
+const { Resend } = require("resend");
+const resend = new Resend(process.env.RESEND_API_KEY);
+const FROM = `Acme <onboarding@resend.dev>`;
 
-const transporter = nodemailer.createTransport({
-    host: "mail.webglobe.cz",
-    port: 587,            // doporučený port (TLS)
-    secure: false,        // false pro port 587
-    requireTLS: true,
-    auth: {
-      user: process.env.EMAIL_FROM,
-      pass: process.env.EMAIL_PASSWD  // nebo heslo k aplikaci
-    },
-  });
-
-// // Test připojení
-// transporter.verify((err, success) => {
-//   if (err) console.log("SMTP verify error:", err);
-//   else console.log("SMTP server ready");
-// });
+// const FROM = `Školní Absence <${process.env.EMAIL_FROM}>`;
 
 exports.getResetPassword = (req, res, next) => {
   if (!req.session.isLoggedIn) {
@@ -48,10 +34,7 @@ exports.postResetPassword = (req, res, next) => {
     User.findOne({ email: req.body.email.toLowerCase() })
       .then(userDoc => {
         if (userDoc) {
-          var resetTokenExp = new Date();
-          resetTokenExp = moment(resetTokenExp)
-            .add(7200000, "ms")
-            .toDate();
+          const resetTokenExp = moment().add(7200000, "ms").toDate();
           user = userDoc;
           userDoc.resetToken = token;
           userDoc.resetTokenExpiration = resetTokenExp;
@@ -66,15 +49,17 @@ exports.postResetPassword = (req, res, next) => {
         });
       })
       .then(saved => {
+        if (!user) return;
         res.redirect("/");
-        return transporter.sendMail({
+
+        return resend.emails.send({
+          from: FROM,
           to: user.email,
-          from: process.env.EMAIL_FROM,
           subject: "Změna hesla",
           html: `
-                <p>Změna hesla</p>
-                <p>Klikni <a href="${process.env.BACKEND_URL}/reset/${token}">zde</a> pro změnu hesla.</p>
-                `
+            <p>Změna hesla</p>
+            <p>Klikni <a href="${process.env.BACKEND_URL}/reset/${token}">zde</a> pro změnu hesla.</p>
+          `
         });
       })
       .catch(err => {
@@ -120,7 +105,6 @@ exports.postLogin = (req, res, next) => {
           });
         }
       })
-      .then(result => {})
       .catch(err => {
         console.log(err);
       });
@@ -151,19 +135,21 @@ exports.postRegister = (req, res, next) => {
   const password = req.body.password;
   const workplace = req.body.workplace;
   const errors = validationResult(req);
+
   if (!errors.isEmpty()) {
     return res.render("auth/register", {
       errorMessage: errors.array()[0].msg,
       oldInput: {
-        firstName: firstName,
-        lastName: lastName,
-        email: email,
-        password: password,
+        firstName,
+        lastName,
+        email,
+        password,
         passwordAgain: req.body.passwordAgain
       },
       csrfToken: req.csrfToken()
     });
   }
+
   crypto.randomBytes(32, (err, buffer) => {
     if (err) {
       console.log(err);
@@ -175,11 +161,11 @@ exports.postRegister = (req, res, next) => {
       .hash(password, 12)
       .then(hashedPassword => {
         const user = new User({
-          firstName: firstName,
-          lastName: lastName,
+          firstName,
+          lastName,
           email: email.toLowerCase(),
           password: hashedPassword,
-          workplace: workplace,
+          workplace,
           registrationToken: token,
           isVerified: 0
         });
@@ -187,13 +173,14 @@ exports.postRegister = (req, res, next) => {
       })
       .then(saved => {
         res.redirect("/");
-        return transporter.sendMail({
+
+        return resend.emails.send({
+          from: FROM,
           to: email,
-          from: process.env.EMAIL_FROM,
           subject: "Ověření účtu",
           html: `
             <p>Klikni <a href="${process.env.BACKEND_URL}/verify/${token}">zde</a> pro ověření účtu.</p>
-            `
+          `
         });
       })
       .catch(err => {
@@ -223,7 +210,6 @@ exports.postLogout = (req, res, next) => {
   if (!req.session) {
     return next();
   }
-  // if (req.session.isLoggedIn) {
   return req.session.destroy(err => {
     if (!err) {
       return res.redirect("/");
@@ -231,8 +217,6 @@ exports.postLogout = (req, res, next) => {
     next(new Error(err));
     console.log(err);
   });
-  // }
-  // return res.redirect('/');
 };
 
 exports.getNewPassword = (req, res, next) => {
@@ -257,7 +241,7 @@ exports.postNewPassword = (req, res, next) => {
   const newPassword = req.body.password;
   const token = req.body.passwordToken;
   const errors = validationResult(req);
-  // console.log(userId, newPassword, token);
+
   if (!errors.isEmpty()) {
     return res.render("auth/newPassword", {
       passwordToken: token,
@@ -266,6 +250,7 @@ exports.postNewPassword = (req, res, next) => {
       csrfToken: req.csrfToken()
     });
   }
+
   User.findOne({
     resetToken: token,
     resetTokenExpiration: { $gt: Date.now() },

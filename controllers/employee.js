@@ -6,18 +6,22 @@ const mongoose = require("mongoose");
 const sortUtil = require("../utils/sortUtil");
 const dateUtil = require("../utils/dateUtil");
 
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
+const resend = new Resend(process.env.RESEND_API_KEY);
+const FROM = `Acme <onboarding@resend.dev>`;
 
-const transporter = nodemailer.createTransport({
-    host: "mail.webglobe.cz",
-    port: 587,            // doporučený port (TLS)
-    secure: false,        // false pro port 587
-    requireTLS: true,
-    auth: {
-      user: process.env.EMAIL_FROM,
-      pass: process.env.EMAIL_PASSWD  // nebo heslo k aplikaci
-    },
-  });
+const sendMail = async (to, subject, html) => {
+  try {
+    await resend.emails.send({
+      from: FROM,
+      to,
+      subject,
+      html,
+    });
+  } catch (err) {
+    console.log("Mail send error:", err);
+  }
+};
 
 // směrovač na výpisy absencí, podle pracoviště uživatele
 exports.getHome = (req, res, next) => {
@@ -37,47 +41,33 @@ exports.getHome = (req, res, next) => {
 
 exports.getCaslav = (req, res, next) => {
   if (req.user.workplace === "vse" || req.user.workplace === "caslav") {
-    var dateNoow = new Date();
-    dateNoow = moment(dateNoow)
-      .add(3600000, "ms")
-      .toDate();
-
+    let dateNoow = moment().add(3600000, "ms").toDate();
     return Event.find({ toDate: { $gt: dateNoow }, access: "caslav" }).then(
       events => {
-        if (!events) {
-          return next();
-        }
-        // console.log('Hledám podle tohodle data', dateNoow);
-        let sortedEvents = events.sort(sortUtil);
-        let arrayOfDates = [];
-        let formattedDatesFrom = [];
-        let formattedDatesTo = [];
+        if (!events) return next();
+        const sortedEvents = events.sort(sortUtil);
+        const arrayOfDates = [];
+        const formattedDatesFrom = [];
+        const formattedDatesTo = [];
 
-        for (i = 0; i < sortedEvents.length; i++) {
-          var fromDate = sortedEvents[i].fromDate;
-          var toDate = sortedEvents[i].toDate;
+        for (let i = 0; i < sortedEvents.length; i++) {
+          const fromDate = sortedEvents[i].fromDate;
+          const toDate = sortedEvents[i].toDate;
 
-          // nezobrazovat vpravo v home datumy a počet chybějících, když mají zneplatněné nebo neschválené absence
-          if (
+          const lastStatus =
             sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 2 &&
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 3
-          ) {
-            // console.log(sortedEvents[i].responses[sortedEvents[i].responses.length - 1].status);
+              .status;
 
-            // najde všechny datumy, které pokrývá absence
+          if (lastStatus !== 2 && lastStatus !== 3) {
             dateUtil.findDates(fromDate, toDate, allDatesOfEvent => {
               dateUtil.addToArrayOfDates(allDatesOfEvent, arrayOfDates);
             });
           }
 
-          // pouhé přeformátování datumů a přidání do pole
           formattedDatesFrom.push(dateUtil.getFormattedDateWithTime(fromDate));
           formattedDatesTo.push(dateUtil.getFormattedDateWithTime(toDate));
         }
 
-        // console.log('Arrays of Dates: ', arrayOfDates);
         return res.render("employee/home", {
           events: sortedEvents,
           workplaceOfEvent: "caslav",
@@ -87,7 +77,7 @@ exports.getCaslav = (req, res, next) => {
           formatDatesFrom: formattedDatesFrom,
           formatDatesTo: formattedDatesTo,
           numOfEmployees: 15,
-          csrfToken: req.csrfToken()
+          csrfToken: req.csrfToken(),
         });
       }
     );
@@ -97,28 +87,23 @@ exports.getCaslav = (req, res, next) => {
 
 exports.getKutnaHora = (req, res, next) => {
   if (req.user.workplace === "vse" || req.user.workplace === "kutna_hora") {
-    var dateNoow = new Date();
-    dateNoow = moment(dateNoow)
-      .add(3600000, "ms")
-      .toDate();
+    let dateNoow = moment().add(3600000, "ms").toDate();
     return Event.find({ toDate: { $gt: dateNoow }, access: "kutna_hora" })
       .then(events => {
-        // console.log(events);
-        let sortedEvents = events.sort(sortUtil);
-        let arrayOfDates = [];
-        let formattedDatesFrom = [];
-        let formattedDatesTo = [];
+        const sortedEvents = events.sort(sortUtil);
+        const arrayOfDates = [];
+        const formattedDatesFrom = [];
+        const formattedDatesTo = [];
 
-        for (i = 0; i < sortedEvents.length; i++) {
-          var fromDate = sortedEvents[i].fromDate;
-          var toDate = sortedEvents[i].toDate;
+        for (let i = 0; i < sortedEvents.length; i++) {
+          const fromDate = sortedEvents[i].fromDate;
+          const toDate = sortedEvents[i].toDate;
 
-          if (
+          const lastStatus =
             sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 2 &&
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status !== 3
-          ) {
+              .status;
+
+          if (lastStatus !== 2 && lastStatus !== 3) {
             dateUtil.findDates(fromDate, toDate, allDatesOfEvent => {
               dateUtil.addToArrayOfDates(allDatesOfEvent, arrayOfDates);
             });
@@ -137,43 +122,33 @@ exports.getKutnaHora = (req, res, next) => {
           formatDatesFrom: formattedDatesFrom,
           formatDatesTo: formattedDatesTo,
           numOfEmployees: 11,
-          csrfToken: req.csrfToken()
+          csrfToken: req.csrfToken(),
         });
       })
-      .catch(err => {
-        console.log(err);
-      });
+      .catch(err => console.log(err));
   }
   next();
 };
-
 
 exports.getEvent = (req, res, next) => {
   const eventId = req.params.eventId;
   Event.findOne({ _id: eventId })
     .then(eventDoc => {
-      if (!eventDoc) {
-        return next();
-      }
-      // podmínka, která slouží k autentifikaci
+      if (!eventDoc) return next();
       if (
         eventDoc.userId.toString() === req.user._id.toString() ||
         req.user.workplace === "vse"
       ) {
-        let dateOfCreate = dateUtil.getFormattedDateWithTime(
+        const dateOfCreate = dateUtil.getFormattedDateWithTime(
           eventDoc.createDate
         );
-        let dateFrom = dateUtil.getFormattedDateWithTime(eventDoc.fromDate);
-        let dateTo = dateUtil.getFormattedDateWithTime(eventDoc.toDate);
-        let statusDates = [];
-        // do pole statusDates ukládám datumy všech akcí absence, jako je schválení, neschválení, zrušení
-        for (let i = 0; i < eventDoc.responses.length; i++) {
-          if (eventDoc.responses[i].status !== 0) {
-            statusDates.push(
-              dateUtil.getFormattedDateWithTime(eventDoc.responses[i].date)
-            );
-          }
-        }
+        const dateFrom = dateUtil.getFormattedDateWithTime(eventDoc.fromDate);
+        const dateTo = dateUtil.getFormattedDateWithTime(eventDoc.toDate);
+
+        const statusDates = eventDoc.responses
+          .filter(r => r.status !== 0)
+          .map(r => dateUtil.getFormattedDateWithTime(r.date));
+
         return res.render("employee/event", {
           event: eventDoc,
           datesOfResponses: statusDates,
@@ -181,76 +156,56 @@ exports.getEvent = (req, res, next) => {
           createdAt: dateOfCreate,
           dateFrom,
           dateTo,
-          csrfToken: req.csrfToken()
+          csrfToken: req.csrfToken(),
         });
       }
       next();
     })
-    .catch(err => {
-      console.log(err);
-    });
+    .catch(err => console.log(err));
 };
 
 exports.getAddEvent = (req, res, next) => {
-  var q = new Date();
-  q = moment(q)
-    .add(3600000, "ms")
-    .toDate();
-  var m = dateUtil.checkLength(q.getMonth() + 1);
-  var d = dateUtil.checkLength(q.getDate());
-  var y = dateUtil.checkLength(q.getFullYear());
-  // var hs = dateUtil.checkLength(q.getHours());
-  // var mts = dateUtil.checkLength(q.getMinutes());
-  var dateFrom = y + "-" + m + "-" + d + "T00:00";
-  var dateTo = y + "-" + m + "-" + d + "T23:55";
-  //date = '2020-01-26T15:57';
-  //console.log(date);
-  //console.log(dateFrom);
-  //console.log(dateTo);
+  const q = moment().add(3600000, "ms").toDate();
+  const m = dateUtil.checkLength(q.getMonth() + 1);
+  const d = dateUtil.checkLength(q.getDate());
+  const y = dateUtil.checkLength(q.getFullYear());
+  const dateFrom = `${y}-${m}-${d}T00:00`;
+  const dateTo = `${y}-${m}-${d}T23:55`;
+
   res.render("employee/add-event", {
     workplaceOfUser: req.user.workplace,
     errorMessage: undefined,
     oldInput: undefined,
-    dateFrom: dateFrom,
-    dateTo: dateTo,
-    csrfToken: req.csrfToken()
+    dateFrom,
+    dateTo,
+    csrfToken: req.csrfToken(),
   });
 };
 
-exports.postAddEvent = (req, res, next) => {
-  // var from = new Date(2020, 01, 01, 00, 01);
-  // const from = new Date(req.body.from);
-  // const to = new Date(req.body.to);
+exports.postAddEvent = async (req, res, next) => {
   const desc = req.body.description;
   const errors = validationResult(req);
+
   if (!errors.isEmpty()) {
-    //console.log(errors.array());
-    var q = new Date();
-    q = moment(q)
-      .add(3600000, "ms")
-      .toDate();
-    var m = dateUtil.checkLength(q.getMonth() + 1);
-    var d = dateUtil.checkLength(q.getDate());
-    var y = dateUtil.checkLength(q.getFullYear());
-    var dateFrom = y + "-" + m + "-" + d + "T00:00";
-    var dateTo = y + "-" + m + "-" + d + "T23:55";
+    const q = moment().add(3600000, "ms").toDate();
+    const m = dateUtil.checkLength(q.getMonth() + 1);
+    const d = dateUtil.checkLength(q.getDate());
+    const y = dateUtil.checkLength(q.getFullYear());
+    const dateFrom = `${y}-${m}-${d}T00:00`;
+    const dateTo = `${y}-${m}-${d}T23:55`;
+
     return res.render("employee/add-event", {
       workplaceOfUser: req.user.workplace,
       errorMessage: errors.array()[0].msg,
       oldInput: req.body.description,
-      dateFrom: dateFrom,
-      dateTo: dateTo,
-      csrfToken: req.csrfToken()
+      dateFrom,
+      dateTo,
+      csrfToken: req.csrfToken(),
     });
   }
-  // console.log(to, desc, new Date(), req.user.workplace, req.user._id);
-  // next();
-  //   if (to >= from && to >= new Date()) {
-  var idEvent = mongoose.Types.ObjectId();
-  var dateNoow = new Date();
-  dateNoow = moment(dateNoow)
-    .add(3600000, "ms")
-    .toDate();
+
+  const idEvent = mongoose.Types.ObjectId();
+  const dateNoow = moment().add(3600000, "ms").toDate();
 
   const event = new Event({
     _id: idEvent,
@@ -263,167 +218,185 @@ exports.postAddEvent = (req, res, next) => {
     firstNameWas: req.user.firstName,
     lastNameWas: req.user.lastName,
     emailOfCreator: req.user.email,
-    responses: [
-      {
-        status: 0
-      }
-    ]
+    responses: [{ status: 0 }],
   });
-  event
-    .save()
-    .then(saved => {
-      if (saved) {
-        //pak smazat return
-        res.redirect("/");
-        var workplaceName;
-        if (req.user.workplace === "caslav") {
-          workplaceName = "Čáslav";
-        } else if (req.user.workplace === "kutna_hora") {
-          workplaceName = "Kutná Hora";
-        }
 
-        return transporter.sendMail({
-          to: process.env.RECEIVING_EMAIL,
-          from: process.env.EMAIL_FROM,
-          subject: "Nová absence",
-          html: `
-                <p>Byla přidána nová absence.</p>
-                <p>Pracoviště: ${workplaceName}</p>
-                <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${idEvent}">zde</a></p>
-                `
-        });
-      }
-      res.redirect("/123");
-    })
-    .catch(err => {
-      console.log(err);
-    });
+  try {
+    const saved = await event.save();
+    if (saved) {
+      res.redirect("/");
+
+      let workplaceName = "";
+      if (req.user.workplace === "caslav") workplaceName = "Čáslav";
+      else if (req.user.workplace === "kutna_hora") workplaceName = "Kutná Hora";
+
+      await sendMail(
+        process.env.RECEIVING_EMAIL,
+        "Nová absence",
+        `<p>Byla přidána nová absence.</p>
+         <p>Pracoviště: ${workplaceName}</p>
+         <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${idEvent}">zde</a></p>`
+      );
+    }
+  } catch (err) {
+    console.log(err);
+  }
 };
 
-exports.postResponse = (req, res, next) => {
+exports.postResponse = async (req, res, next) => {
   const whoN = req.user.firstName;
   const whoL = req.user.lastName;
   const note = req.body.note;
   const eventId = req.body.eventId;
   const approve = req.body.approve;
-  let currentStatus = 0;
-  let subjectOfMail = "subject";
-  let creatorsNoteOfEvent = "";
-  let schvalNeschval = "";
-  let sendTo = "";
-  Event.findOne({ _id: eventId })
-    .then(eventDoc => {
-      if (!eventDoc) {
-        return next();
-      }
-      currentStatus = eventDoc.responses[eventDoc.responses.length - 1].status;
-      if (currentStatus === 3) {
-        let errorUrl = "/event/" + eventDoc._id.toString();
-        return res.redirect(errorUrl);
-      }
-      creatorsNoteOfEvent = eventDoc.description;
-      sendTo = eventDoc.emailOfCreator;
-      var dateNoow = new Date();
-      dateNoow = moment(dateNoow)
-        .add(3600000, "ms")
-        .toDate();
 
-      let response = {
-        firstName: whoN,
-        lastName: whoL,
-        note: note,
-        date: dateNoow
-      };
-      if (approve === "yes") {
-        response.status = 1;
-        subjectOfMail = "Absence schválena";
-        schvalNeschval = "SCHVÁLENA.";
-        if (currentStatus === 1) {
-          let errorUrl = "/event/" + eventDoc._id.toString();
-          return res.redirect(errorUrl);
-        }
-      } else {
-        response.status = 2;
-        subjectOfMail = "Absence neschválena";
-        schvalNeschval = "NESCHVÁLENA.";
-        if (currentStatus === 2) {
-          let errorUrl = "/event/" + eventDoc._id.toString();
-          return res.redirect(errorUrl);
-        }
-      }
+  try {
+    const eventDoc = await Event.findOne({ _id: eventId });
+    if (!eventDoc) return next();
 
-      let newResponoses = eventDoc.responses;
-      newResponoses.push(response);
-      eventDoc.responses = newResponoses;
-      return eventDoc.save();
-    })
-    .then(saved => {
-      if (saved) {
-        const url = "/event/" + eventId;
-        res.redirect(url);
-        return transporter.sendMail({
-          to: sendTo,
-          from: process.env.EMAIL_FROM,
-          subject: subjectOfMail,
-          html: `
-            <p>Absence s důvodem: "${creatorsNoteOfEvent}" byla ${schvalNeschval}</p>
-            <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${eventId}">zde</a></p>
-            `
-        });
-      }
-      return next();
-    })
-    .catch(err => {
-      console.log(err);
-    });
+    const lastStatus =
+      eventDoc.responses[eventDoc.responses.length - 1].status;
+    if (lastStatus === 3) return res.redirect("/event/" + eventDoc._id);
+
+    let response = {
+      firstName: whoN,
+      lastName: whoL,
+      note,
+      date: moment().add(3600000, "ms").toDate(),
+    };
+
+    let subjectOfMail = "";
+    let schvalNeschval = "";
+    let sendTo = eventDoc.emailOfCreator;
+
+    if (approve === "yes") {
+      response.status = 1;
+      subjectOfMail = "Absence schválena";
+      schvalNeschval = "SCHVÁLENA.";
+      if (lastStatus === 1) return res.redirect("/event/" + eventDoc._id);
+    } else {
+      response.status = 2;
+      subjectOfMail = "Absence neschválena";
+      schvalNeschval = "NESCHVÁLENA.";
+      if (lastStatus === 2) return res.redirect("/event/" + eventDoc._id);
+    }
+
+    eventDoc.responses.push(response);
+    await eventDoc.save();
+
+    res.redirect("/event/" + eventId);
+
+    await sendMail(
+      sendTo,
+      subjectOfMail,
+      `<p>Absence s důvodem: "${eventDoc.description}" byla ${schvalNeschval}</p>
+       <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${eventId}">zde</a></p>`
+    );
+  } catch (err) {
+    console.log(err);
+  }
 };
 
-exports.postInvalidate = (req, res, next) => {
-  const whoN = req.user.firstName;
-  const whoL = req.user.lastName;
-  const note = req.body.note;
-  const eventId = req.body.eventId;
-  const approve = req.body.approve;
-  let creatorsNoteOfEvent = "";
-  Event.findOne({ _id: eventId })
-    .then(eventDoc => {
-      if (!eventDoc) {
-        return next();
-      }
-      creatorsNoteOfEvent = eventDoc.description;
-      // měním čas o hodinu kvůli serveru
-      var dateNoow = new Date();
-      dateNoow = moment(dateNoow)
-        .add(3600000, "ms")
-        .toDate();
-      let response = {
-        firstName: whoN,
-        lastName: whoL,
-        note: note,
-        date: dateNoow,
-        status: 3
-      };
-      let newResponoses = eventDoc.responses;
-      newResponoses.push(response);
-      eventDoc.responses = newResponoses;
-      return eventDoc.save();
-    })
-    .then(saved => {
-      const url = "/event/" + eventId;
-      res.redirect(url);
-      return transporter.sendMail({
-        to: process.env.RECEIVING_EMAIL,
-        from: process.env.EMAIL_FROM,
-        subject: "Absence zrušena",
-        html: `
-        <p>Absence s důvedem: "${creatorsNoteOfEvent}" byla zrušena.</p>
-        <p>Kým: ${whoN} ${whoL}</p>
-        <p>Poznamka: ${note}</p>
-        <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${eventId}">zde</a></p>
-        `
+exports.getUsers = (req, res, next) => {
+  User.find()
+    .sort({ lastName: 1, firstName: 1 })
+    .select("-password -resetToken -registrationToken")
+    .then(users => {
+      res.render("employee/users", {
+        users,
+        workplaceOfUser: req.user.workplace,
+        currentUserId: req.user._id.toString(),
+        csrfToken: req.csrfToken(),
       });
     })
     .catch(err => {
       console.log(err);
     });
+};
+
+exports.postUserVerified = (req, res, next) => {
+  const userId = req.body.userId;
+  const isVerified = parseInt(req.body.isVerified, 10);
+
+  if (isVerified !== 0 && isVerified !== 1) {
+    return res.redirect("/users");
+  }
+  if (userId === req.user._id.toString()) {
+    return res.redirect("/users");
+  }
+
+  User.findById(userId)
+    .then(user => {
+      if (!user || user.workplace === "vse") {
+        return res.redirect("/users");
+      }
+      user.isVerified = isVerified;
+      return user.save();
+    })
+    .then(() => res.redirect("/users"))
+    .catch(err => {
+      console.log(err);
+      res.redirect("/users");
+    });
+};
+
+exports.postUserWorkplace = (req, res, next) => {
+  const userId = req.body.userId;
+  const workplace = req.body.workplace;
+  const allowed = ["caslav", "kutna_hora", "hradec", "trutnov"];
+
+  if (!allowed.includes(workplace)) {
+    return res.redirect("/users");
+  }
+  if (userId === req.user._id.toString()) {
+    return res.redirect("/users");
+  }
+
+  User.findById(userId)
+    .then(user => {
+      if (!user || user.workplace === "vse") {
+        return res.redirect("/users");
+      }
+      user.workplace = workplace;
+      return user.save();
+    })
+    .then(() => res.redirect("/users"))
+    .catch(err => {
+      console.log(err);
+      res.redirect("/users");
+    });
+};
+
+exports.postInvalidate = async (req, res, next) => {
+  const whoN = req.user.firstName;
+  const whoL = req.user.lastName;
+  const note = req.body.note;
+  const eventId = req.body.eventId;
+
+  try {
+    const eventDoc = await Event.findOne({ _id: eventId });
+    if (!eventDoc) return next();
+
+    eventDoc.responses.push({
+      firstName: whoN,
+      lastName: whoL,
+      note,
+      date: moment().add(3600000, "ms").toDate(),
+      status: 3,
+    });
+
+    await eventDoc.save();
+    res.redirect("/event/" + eventId);
+
+    await sendMail(
+      process.env.RECEIVING_EMAIL,
+      "Absence zrušena",
+      `<p>Absence s důvodem: "${eventDoc.description}" byla zrušena.</p>
+       <p>Kým: ${whoN} ${whoL}</p>
+       <p>Poznámka: ${note}</p>
+       <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${eventId}">zde</a></p>`
+    );
+  } catch (err) {
+    console.log(err);
+  }
 };
