@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const crypto = require("crypto");
 const sortUtil = require("../utils/sortUtil");
 const dateUtil = require("../utils/dateUtil");
+const attendanceStats = require("../utils/attendanceStats");
 
 const { Resend } = require("resend");
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -441,6 +442,114 @@ exports.postResponse = async (req, res, next) => {
     );
   } catch (err) {
     console.log(err);
+  }
+};
+
+exports.getStatistics = async (req, res, next) => {
+  try {
+    const availableYears = attendanceStats.getAvailableYears();
+    let selectedYear = parseInt(req.query.year, 10);
+    if (!selectedYear || !availableYears.includes(selectedYear)) {
+      selectedYear = availableYears[0];
+    }
+
+    let workplaceFilter = req.query.workplace || "all";
+    const allowedWorkplaces = ["all", "caslav", "kutna_hora"];
+    if (!allowedWorkplaces.includes(workplaceFilter)) {
+      workplaceFilter = "all";
+    }
+
+    const userQuery = { isVerified: 1, workplace: { $ne: "vse" } };
+    if (workplaceFilter !== "all") {
+      userQuery.workplace = workplaceFilter;
+    }
+
+    const users = await User.find(userQuery).sort({
+      lastName: 1,
+      firstName: 1,
+    });
+    const userIds = users.map(u => u._id);
+
+    const yearStart = new Date(selectedYear, 0, 1);
+    const now = moment().add(3600000, "ms").toDate();
+    const yearEnd =
+      selectedYear === now.getFullYear()
+        ? now
+        : new Date(selectedYear, 11, 31, 23, 59, 59, 999);
+
+    const events =
+      userIds.length > 0
+        ? await Event.find({
+            userId: { $in: userIds },
+            fromDate: { $lte: yearEnd },
+            toDate: { $gte: yearStart },
+          })
+        : [];
+
+    const eventsByUser = {};
+    events.forEach(event => {
+      const status = getLastStatus(event);
+      if (status === 2 || status === 3) return;
+      const id = event.userId.toString();
+      if (!eventsByUser[id]) eventsByUser[id] = [];
+      eventsByUser[id].push(event);
+    });
+
+    const userStats = users.map(user =>
+      attendanceStats.buildUserAttendanceStats(
+        user,
+        eventsByUser[user._id.toString()] || [],
+        selectedYear
+      )
+    );
+
+    userStats.sort((a, b) => b.workHoursAbsent - a.workHoursAbsent);
+
+    const teamSummary = {
+      userCount: userStats.length,
+      totalWorkHoursAbsent:
+        Math.round(
+          userStats.reduce((s, u) => s + u.workHoursAbsent, 0) * 10
+        ) / 10,
+      avgWorkHoursAbsent:
+        userStats.length > 0
+          ? Math.round(
+              (userStats.reduce((s, u) => s + u.workHoursAbsent, 0) /
+                userStats.length) *
+                10
+            ) / 10
+          : 0,
+      avgAbsenceRate:
+        userStats.length > 0
+          ? Math.round(
+              (userStats.reduce((s, u) => s + u.absenceRate, 0) /
+                userStats.length) *
+                10
+            ) / 10
+          : 0,
+    };
+
+    res.render("employee/statistics", {
+      userStats,
+      teamSummary,
+      selectedYear,
+      availableYears,
+      workplaceFilter,
+      workplaceOptions: [
+        { id: "all", label: "Všechna pracoviště" },
+        { id: "caslav", label: "Čáslav" },
+        { id: "kutna_hora", label: "Kutná Hora" },
+      ],
+      ratings: attendanceStats.ATTENDANCE_RATINGS,
+      workplaceLabels: WORKPLACE_LABELS,
+      workHoursPerDay: attendanceStats.HOURS_PER_WORKDAY,
+      workplaceOfUser: req.user.workplace,
+      activePage: "statistics",
+      csrfToken: req.csrfToken(),
+    });
+  } catch (err) {
+    console.log(err);
+    res.redirect("/users");
   }
 };
 

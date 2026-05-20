@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="cs">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css?family=Didact+Gothic" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style-home-nav.css">
+    <link rel="stylesheet" href="/css/statistics.css">
+    <link rel="shortcut icon" href="/favicon.png" type="image/x-icon">
+    <title>Statistiky docházky</title>
+</head>
+
+<body>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('.navbar-fostrap').click(function () {
+                $('.nav-fostrap').toggleClass('visible');
+                $('body').toggleClass('cover-bg');
+            });
+            $('#yearFilter, #workplaceFilter').on('change', function () {
+                const year = $('#yearFilter').val();
+                const workplace = $('#workplaceFilter').val();
+                window.location.href = '/statistics?year=' + year + '&workplace=' + workplace;
+            });
+            $('.stats-user-header').on('click', function () {
+                $(this).closest('.stats-user-card').toggleClass('is-open');
+            });
+        });
+    </script>
+    <div id="main">
+        <div class="container">
+            <nav>
+                <div class="nav-fostrap">
+                    <ul>
+                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'caslav') { %>
+                        <li class="mobItem"><a href="/caslav">Čáslav</a></li>
+                        <% } %>
+                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'kutna_hora') { %>
+                        <li class="mobItem"><a href="/kutna_hora">Kutná Hora</a></li>
+                        <% } %>
+                        <% if (workplaceOfUser === 'vse') { %>
+                        <li class="mobItem"><a href="/users">Uživatelé</a></li>
+                        <li class="mobItem"><a class="liActive" href="/statistics">Statistiky</a></li>
+                        <% } %>
+                        <li id="liLogout">
+                            <form id="formLogout" action="/logout" method="post">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <a id="btnlog" href="javascript:;" onclick="parentNode.submit();">Odhlásit se</a>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                <div class="nav-bg-fostrap">
+                    <div class="navbar-fostrap"> <span></span> <span></span> <span></span> </div>
+                    <a href="" class="title-mobile"></a>
+                </div>
+            </nav>
+
+            <div class="stats-content">
+                <h1>Statistiky docházky</h1>
+                <p class="stats-intro">
+                    Přehled absencí napříč uživateli. Metrika <strong>pracovní doba (8:00–16:00)</strong>
+                    počítá pouze hodiny nepřítomnosti v pracovní době o pracovních dnech (po–pá).
+                    Hodnocení 1–5 vychází z podílu těchto hodin vůči možné pracovní době v roce.
+                </p>
+
+                <div class="stats-filters">
+                    <label>Rok:
+                        <select id="yearFilter">
+                            <% for (let i = 0; i < availableYears.length; i++) { %>
+                            <option value="<%= availableYears[i] %>" <%= availableYears[i] === selectedYear ? 'selected' : '' %>><%= availableYears[i] %></option>
+                            <% } %>
+                        </select>
+                    </label>
+                    <label>Pracoviště:
+                        <select id="workplaceFilter">
+                            <% for (let i = 0; i < workplaceOptions.length; i++) {
+                                const wp = workplaceOptions[i];
+                            %>
+                            <option value="<%= wp.id %>" <%= workplaceFilter === wp.id ? 'selected' : '' %>><%= wp.label %></option>
+                            <% } %>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="stats-summary-grid">
+                    <div class="stats-summary-card">
+                        <svg class="summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3 1.3 3 3 3zm-8 0c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-1.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.9 2 2.2 2 3.9V19h6v-1.5c0-2.3-4.7-3.5-7-3.5z"/></svg>
+                        <span class="summary-value"><%= teamSummary.userCount %></span>
+                        <span class="summary-label">Sledovaných uživatelů</span>
+                    </div>
+                    <div class="stats-summary-card">
+                        <svg class="summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg>
+                        <span class="summary-value"><%= teamSummary.totalWorkHoursAbsent.toString().replace('.', ',') %> h</span>
+                        <span class="summary-label">Celkem v prac. době 8–16</span>
+                    </div>
+                    <div class="stats-summary-card">
+                        <svg class="summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+                        <span class="summary-value"><%= teamSummary.avgWorkHoursAbsent.toString().replace('.', ',') %> h</span>
+                        <span class="summary-label">Průměr na osobu</span>
+                    </div>
+                    <div class="stats-summary-card">
+                        <svg class="summary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5 9 13l3 3 7-8 1.5 1.5-8.5 9.5-3-3-5 5z"/></svg>
+                        <span class="summary-value"><%= teamSummary.avgAbsenceRate %>%</span>
+                        <span class="summary-label">Průměrný podíl v prac. době</span>
+                    </div>
+                </div>
+
+                <div class="stats-legend">
+                    <h2>Pětistupňové hodnocení docházky</h2>
+                    <div class="stats-legend-grid">
+                        <% for (let r = 0; r < ratings.length; r++) {
+                            const rating = ratings[r];
+                        %>
+                        <div class="stats-legend-item <%= rating.colorClass %>">
+                            <% if (rating.icon === 'shield-check') { %>
+                            <svg class="legend-icon" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.6 3.9 10.7 9 12 5.1-1.3 9-6.4 9-12V5l-9-4zm-1 14-3-3 1.4-1.4 1.6 1.6 4.6-4.6L16 10l-6 5z"/></svg>
+                            <% } else if (rating.icon === 'thumb-up') { %>
+                            <svg class="legend-icon" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.3l.9-4.7 0-.2c0-.4-.1-.7-.3-1L15 2 8 9v10h10.8c.9 0 1.7-.6 1.9-1.5l1.8-7.5c.1-.3.1-.5.1-.7 0-1.1-.9-2-2-2z"/></svg>
+                            <% } else if (rating.icon === 'balance') { %>
+                            <svg class="legend-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm1 14h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                            <% } else if (rating.icon === 'warning') { %>
+                            <svg class="legend-icon" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                            <% } else { %>
+                            <svg class="legend-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                            <% } %>
+                            <div>
+                                <strong><%= rating.level %>. <%= rating.title %></strong>
+                                <%= rating.bullets[0] %>
+                            </div>
+                        </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <div class="stats-users">
+                    <h2>Přehled uživatelů – <%= selectedYear %></h2>
+
+                    <% if (userStats.length === 0) { %>
+                    <p class="stats-empty">Žádní aktivní uživatelé pro zvolené filtry.</p>
+                    <% } else { %>
+                    <% for (let i = 0; i < userStats.length; i++) {
+                        const u = userStats[i];
+                        const r = u.rating;
+                    %>
+                    <div class="stats-user-card <%= r.colorClass %>">
+                        <div class="stats-user-header">
+                            <div class="stats-user-rating-badge">
+                                <% if (r.icon === 'shield-check') { %>
+                                <svg class="badge-icon" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.6 3.9 10.7 9 12 5.1-1.3 9-6.4 9-12V5l-9-4zm-1 14-3-3 1.4-1.4 1.6 1.6 4.6-4.6L16 10l-6 5z"/></svg>
+                                <% } else if (r.icon === 'thumb-up') { %>
+                                <svg class="badge-icon" viewBox="0 0 24 24"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.3l.9-4.7 0-.2c0-.4-.1-.7-.3-1L15 2 8 9v10h10.8c.9 0 1.7-.6 1.9-1.5l1.8-7.5c.1-.3.1-.5.1-.7 0-1.1-.9-2-2-2z"/></svg>
+                                <% } else if (r.icon === 'balance') { %>
+                                <svg class="badge-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm1 14h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                                <% } else if (r.icon === 'warning') { %>
+                                <svg class="badge-icon" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                                <% } else { %>
+                                <svg class="badge-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                                <% } %>
+                                <span><%= r.level %>. <%= r.title %></span>
+                            </div>
+                            <div class="stats-user-name">
+                                <a href="/users/<%= u.userId %>"><%= u.firstName %> <%= u.lastName %></a>
+                                <span> – <%= workplaceLabels[u.workplace] || u.workplace %></span>
+                            </div>
+                            <div class="stats-user-metrics">
+                                <span class="stats-metric">
+                                    <svg class="metric-icon" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg>
+                                    <strong><%= u.workHoursFormatted %></strong> (8–16)
+                                </span>
+                                <span class="stats-metric">
+                                    <svg class="metric-icon" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
+                                    <strong><%= u.absenceCount %></strong> absencí
+                                </span>
+                                <span class="stats-metric">
+                                    <svg class="metric-icon" viewBox="0 0 24 24"><path d="M3.5 18.5 9 13l3 3 7-8 1.5 1.5-8.5 9.5-3-3-5 5z"/></svg>
+                                    <strong><%= u.absenceRate %>%</strong> prac. doby
+                                </span>
+                                <span class="stats-metric">
+                                    <svg class="metric-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.3-13H11v6l4.6 2.7.7-1.2-3.9-2.3V7z"/></svg>
+                                    celkem <strong><%= u.totalHoursFormatted %></strong>
+                                </span>
+                            </div>
+                            <span class="stats-toggle-hint">Klikněte pro detail hodnocení</span>
+                        </div>
+                        <div class="stats-user-detail">
+                            <p><strong><%= r.level %>. <%= r.title %></strong></p>
+                            <ul>
+                                <% for (let b = 0; b < r.bullets.length; b++) { %>
+                                <li><%= r.bullets[b] %></li>
+                                <% } %>
+                            </ul>
+                        </div>
+                    </div>
+                    <% } %>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -15,6 +15,8 @@ const router = express.Router();
 
 router.get('/users', isAuth, isVerified, isAdmin, employeeController.getUsers);
 
+router.get('/statistics', isAuth, isVerified, isAdmin, employeeController.getStatistics);
+
 router.get('/users/:userId', isAuth, isVerified, isAdmin, employeeController.getUserDetail);
 
 router.post(
