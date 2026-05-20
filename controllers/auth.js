@@ -221,55 +221,72 @@ exports.postLogout = (req, res, next) => {
 
 exports.getNewPassword = (req, res, next) => {
   const token = req.params.token;
+  const errorMessage = req.session.passwordResetError;
+  delete req.session.passwordResetError;
+
   User.findOne({ resetToken: token, resetTokenExpiration: { $gt: Date.now() } })
     .then(userDoc => {
       if (!userDoc) {
-        return next();
+        return res.render("auth/newPassword", {
+          userId: null,
+          passwordToken: null,
+          errorMessage: "Odkaz pro změnu hesla není platný nebo již vypršel.",
+          linkInvalid: true,
+          csrfToken: req.csrfToken(),
+        });
       }
       res.render("auth/newPassword", {
         userId: userDoc._id.toString(),
         passwordToken: token,
-        errorMessage: undefined,
-        csrfToken: req.csrfToken()
+        userEmail: userDoc.email,
+        errorMessage: errorMessage || undefined,
+        linkInvalid: false,
+        csrfToken: req.csrfToken(),
       });
     })
-    .catch(err => {});
+    .catch(err => {
+      console.log(err);
+      next();
+    });
 };
 
 exports.postNewPassword = (req, res, next) => {
+  const token = req.params.token || req.body.passwordToken;
   const userId = req.body.userId;
   const newPassword = req.body.password;
-  const token = req.body.passwordToken;
   const errors = validationResult(req);
 
+  if (!token) {
+    return res.redirect("/login");
+  }
+
   if (!errors.isEmpty()) {
-    return res.render("auth/newPassword", {
-      passwordToken: token,
-      userId: userId,
-      errorMessage: errors.array()[0].msg,
-      csrfToken: req.csrfToken()
-    });
+    req.session.passwordResetError = errors.array()[0].msg;
+    return res.redirect(`/reset/${token}`);
   }
 
   User.findOne({
     resetToken: token,
     resetTokenExpiration: { $gt: Date.now() },
-    _id: userId
+    _id: userId,
   })
     .then(user => {
       if (!user) {
-        return res.redirect("/");
+        req.session.passwordResetError =
+          "Odkaz pro změnu hesla není platný nebo již vypršel.";
+        return res.redirect(`/reset/${token}`);
       }
       return bcrypt.hash(newPassword, 12).then(hashedPass => {
         user.password = hashedPass;
         user.resetToken = undefined;
         user.resetTokenExpiration = undefined;
-        return user.save().then(saved => {
-          res.redirect("/");
+        return user.save().then(() => {
+          res.redirect("/login");
         });
       });
     })
     .catch(err => {
       console.log(err);
+      res.redirect(`/reset/${token}`);
     });
 };

@@ -17,18 +17,34 @@ router.post('/login', authController.postLogin);
 router.get('/reset/:token', authController.getNewPassword);
 
 router.post(
+    '/reset/:token',
+    [
+        body('password', 'Heslo musí mít alespoň 5 znaků')
+            .isLength({ min: 5 })
+            .custom((value, { req }) => {
+                if (value !== req.body.passwordAgain) {
+                    throw new Error('Hesla se musí shodovat');
+                }
+                return true;
+            }),
+    ],
+    authController.postNewPassword
+);
+
+router.post(
     '/newpassword',
     [
-        body('password','Heslo musí mít alespoň 5 znaků')
-        .isLength({min: 5})
-        .custom((value, { req }) => {
-            if (value !== req.body.passwordAgain) {
-                throw new Error('Hesla se musí shodovat');
-            }
-            return true;
-        })
-    
-], authController.postNewPassword);
+        body('password', 'Heslo musí mít alespoň 5 znaků')
+            .isLength({ min: 5 })
+            .custom((value, { req }) => {
+                if (value !== req.body.passwordAgain) {
+                    throw new Error('Hesla se musí shodovat');
+                }
+                return true;
+            }),
+    ],
+    authController.postNewPassword
+);
 
 router.get('/reset', authController.getResetPassword);
 

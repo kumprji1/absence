@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="cs">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="https://fonts.googleapis.com/css?family=Didact+Gothic" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style-home-nav.css">
+    <link rel="stylesheet" href="/css/users.css">
+    <link rel="shortcut icon" href="favicon.png" type="image/x-icon">
+    <title><%= user.firstName %> <%= user.lastName %></title>
+</head>
+
+<body>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.0/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('.navbar-fostrap').click(function () {
+                $('.nav-fostrap').toggleClass('visible');
+                $('body').toggleClass('cover-bg');
+            });
+            $('#yearFilter').on('change', function () {
+                window.location.href = '/users/<%= user._id %>?year=' + this.value;
+            });
+
+            $('#copyPasswordLink').on('click', function () {
+                const link = $('#passwordResetLinkInput').val();
+                if (!link) return;
+
+                const showCopied = () => {
+                    const btn = $(this);
+                    const original = btn.attr('aria-label');
+                    btn.addClass('is-copied').attr('aria-label', 'Zkopírováno');
+                    setTimeout(() => {
+                        btn.removeClass('is-copied').attr('aria-label', original);
+                    }, 2000);
+                };
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(link).then(showCopied.bind(this));
+                } else {
+                    const input = document.getElementById('passwordResetLinkInput');
+                    input.select();
+                    document.execCommand('copy');
+                    showCopied.call(this);
+                }
+            });
+        });
+    </script>
+    <div id="main">
+        <div class="container">
+            <nav>
+                <div class="nav-fostrap">
+                    <ul>
+                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'caslav') { %>
+                        <li class="mobItem"><a href="/caslav">Čáslav</a></li>
+                        <% } %>
+                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'kutna_hora') { %>
+                        <li class="mobItem"><a href="/kutna_hora">Kutná Hora</a></li>
+                        <% } %>
+                        <% if (workplaceOfUser === 'vse') { %>
+                        <li class="mobItem"><a href="/users">Uživatelé</a></li>
+                        <% } %>
+                        <li id="liLogout">
+                            <form id="formLogout" action="/logout" method="post">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <a id="btnlog" href="javascript:;" onclick="parentNode.submit();">Odhlásit se</a>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                <div class="nav-bg-fostrap">
+                    <div class="navbar-fostrap"> <span></span> <span></span> <span></span> </div>
+                    <a href="" class="title-mobile"></a>
+                </div>
+            </nav>
+
+            <div class="user-detail-content">
+                <a class="user-detail-back" href="/users">← Zpět na seznam uživatelů</a>
+
+                <h1><%= user.firstName %> <%= user.lastName %></h1>
+
+                <div class="user-detail-info">
+                    <p><strong>Email:</strong> <%= user.email %></p>
+                    <p><strong>Pracoviště:</strong> <%= workplaceLabel %></p>
+                    <p><strong>Stav účtu:</strong>
+                        <% if (user.isVerified === 1) { %>
+                        <span class="user-status user-status-active">Aktivní</span>
+                        <% } else { %>
+                        <span class="user-status user-status-inactive">Vypnutý</span>
+                        <% } %>
+                    </p>
+                </div>
+
+                <div class="user-password-link-section">
+                    <form action="/users/<%= user._id %>/password-link" method="post">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="year" value="<%= selectedYear %>">
+                        <button type="submit" class="btn-set-password">
+                            <svg class="icon-key" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M7 14a5 5 0 1 1 8.9-3.1l3.6 3.6-1.4 1.4-1.5-1.5-1.5 1.5-1.4-1.4 1.5-1.5-1.1-1.1A4.98 4.98 0 0 1 7 14zm2 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"/>
+                            </svg>
+                            Nastavit nové heslo
+                        </button>
+                    </form>
+
+                    <% if (linkGenerated) { %>
+                    <p class="password-link-message password-link-message-success">Odkaz pro změnu hesla byl vygenerován. Platí 24 hodin.</p>
+                    <% } %>
+
+                    <% if (passwordResetLink) { %>
+                    <div class="password-link-panel">
+                        <p class="password-link-hint">Odkaz pro změnu hesla (platný do <%= passwordResetExpiresAt %>):</p>
+                        <div class="password-link-row">
+                            <input type="text" id="passwordResetLinkInput" class="password-link-input" value="<%= passwordResetLink %>" readonly>
+                            <button type="button" id="copyPasswordLink" class="btn-copy-link" aria-label="Kopírovat odkaz">
+                                <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <% } %>
+                </div>
+
+                <div class="user-detail-year-filter">
+                    <label for="yearFilter">Rok:</label>
+                    <select id="yearFilter">
+                        <% for (let i = 0; i < availableYears.length; i++) { %>
+                        <option value="<%= availableYears[i] %>" <%= availableYears[i] === selectedYear ? 'selected' : '' %>>
+                            <%= availableYears[i] %>
+                        </option>
+                        <% } %>
+                    </select>
+                </div>
+
+                <div class="user-stats-grid">
+                    <div class="user-stat-card">
+                        <span class="stat-value"><%= stats.total %></span>
+                        <span class="stat-label">Celkem absencí</span>
+                    </div>
+                    <div class="user-stat-card">
+                        <span class="stat-value"><%= stats.approved %></span>
+                        <span class="stat-label">Schválených</span>
+                    </div>
+                    <div class="user-stat-card">
+                        <span class="stat-value"><%= stats.pending %></span>
+                        <span class="stat-label">Čeká na schválení</span>
+                    </div>
+                    <div class="user-stat-card">
+                        <span class="stat-value"><%= stats.rejected %></span>
+                        <span class="stat-label">Neschválených</span>
+                    </div>
+                    <div class="user-stat-card">
+                        <span class="stat-value"><%= stats.invalidated %></span>
+                        <span class="stat-label">Zrušených</span>
+                    </div>
+                    <div class="user-stat-card">
+                        <span class="stat-value"><%= stats.daysApproved %></span>
+                        <span class="stat-label">Dní (schváleno)</span>
+                    </div>
+                    <div class="user-stat-card">
+                        <span class="stat-value"><%= stats.daysCounted %></span>
+                        <span class="stat-label">Dní (bez zamítnutých/zrušených)</span>
+                    </div>
+                </div>
+
+                <h2>Absence v roce <%= selectedYear %></h2>
+
+                <% if (events.length === 0) { %>
+                <p class="user-detail-empty">V tomto roce žádné absence.</p>
+                <% } else { %>
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>Od – do</th>
+                            <th>Důvod</th>
+                            <th>Dní v roce</th>
+                            <th>Stav</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% for (let i = 0; i < events.length; i++) {
+                            const e = events[i];
+                        %>
+                        <tr>
+                            <td>
+                                <a class="user-name-link" href="/event/<%= e._id %>">
+                                    <%= e.fromFormatted %> – <%= e.toFormatted %>
+                                </a>
+                            </td>
+                            <td><%= e.description %></td>
+                            <td><%= e.daysInYear %></td>
+                            <td>
+                                <span class="event-status event-status-<%= e.status %>"><%= e.statusLabel %></span>
+                            </td>
+                        </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

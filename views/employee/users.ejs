@@ -72,7 +72,7 @@
                             const active = u.isVerified === 1;
                         %>
                         <tr class="<%= isAdminUser ? 'admin-row' : '' %>">
-                            <td><%= u.firstName %> <%= u.lastName %></td>
+                            <td><a class="user-name-link" href="/users/<%= u._id %>"><%= u.firstName %> <%= u.lastName %></a></td>
                             <td><%= u.email %></td>
                             <td>
                                 <% if (isAdminUser) { %>

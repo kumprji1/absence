@@ -3,7 +3,8 @@
     padding: 0 10px 40px;
 }
 
-.users-content h1 {
+.users-content h1,
+.user-detail-content h1 {
     font-size: 1.4rem;
     margin-bottom: 1rem;
     font-weight: normal;
@@ -87,9 +88,229 @@
     color: #888;
 }
 
+.users-table .user-name-link {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.users-table .user-name-link:hover {
+    color: #555;
+}
+
+.user-detail-content {
+    margin: 30px 0;
+    padding: 0 10px 40px;
+}
+
+.user-detail-back {
+    display: inline-block;
+    margin-bottom: 1rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.user-detail-back:hover {
+    text-decoration: underline;
+}
+
+.user-detail-info {
+    background: #fff;
+    padding: 16px 20px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.user-detail-info p {
+    margin: 6px 0;
+}
+
+.user-detail-year-filter {
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-detail-year-filter select {
+    font-family: inherit;
+    font-size: 1em;
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+}
+
+.user-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+}
+
+.user-stat-card {
+    background: #fff;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+
+.user-stat-card .stat-value {
+    font-size: 1.6rem;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.user-stat-card .stat-label {
+    font-size: 0.85em;
+    color: #666;
+}
+
+.user-detail-content h2 {
+    font-size: 1.1rem;
+    font-weight: normal;
+    margin-bottom: 0.75rem;
+}
+
+.event-status {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.85em;
+}
+
+.event-status-0 {
+    background: #cce5ff;
+    color: #004085;
+}
+
+.event-status-1 {
+    background: #d4edda;
+    color: #155724;
+}
+
+.event-status-2 {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.event-status-3 {
+    background: #e2e3e5;
+    color: #383d41;
+}
+
+.user-detail-empty {
+    color: #666;
+    font-style: italic;
+}
+
+.user-password-link-section {
+    margin-bottom: 1.5rem;
+}
+
+.btn-set-password {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.95em;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.btn-set-password:hover {
+    background: #f5f5f5;
+}
+
+.btn-set-password .icon-key {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+
+.password-link-message {
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+.password-link-message-success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.password-link-panel {
+    margin-top: 12px;
+    padding: 16px 20px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    max-width: 100%;
+}
+
+.password-link-hint {
+    font-size: 0.9em;
+    color: #444;
+    margin-bottom: 8px;
+}
+
+.password-link-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.password-link-input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 0.9em;
+    background: #fafafa;
+}
+
+.btn-copy-link {
+    flex-shrink: 0;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: #fff;
+    cursor: pointer;
+    line-height: 0;
+    color: #444;
+}
+
+.btn-copy-link:hover {
+    background: #f0f0f0;
+}
+
+.btn-copy-link.is-copied {
+    background: #d4edda;
+    border-color: #b8dac4;
+    color: #155724;
+}
+
+.btn-copy-link .icon-copy {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
 @media (max-width: 768px) {
     .users-table th:nth-child(3),
     .users-table td:nth-child(3) {
         display: none;
+    }
+
+    .password-link-row {
+        flex-direction: column;
+    }
+
+    .btn-copy-link {
+        align-self: flex-start;
     }
 }

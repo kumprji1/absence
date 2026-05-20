@@ -15,6 +15,16 @@ const router = express.Router();
 
 router.get('/users', isAuth, isVerified, isAdmin, employeeController.getUsers);
 
+router.get('/users/:userId', isAuth, isVerified, isAdmin, employeeController.getUserDetail);
+
+router.post(
+    '/users/:userId/password-link',
+    isAuth,
+    isVerified,
+    isAdmin,
+    employeeController.postGeneratePasswordLink
+);
+
 router.post('/users/verified', isAuth, isVerified, isAdmin, employeeController.postUserVerified);
 
 router.post('/users/workplace', isAuth, isVerified, isAdmin, employeeController.postUserWorkplace);
