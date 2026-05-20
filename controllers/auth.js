@@ -1,78 +1,20 @@
 const User = require("../models/user");
 const { validationResult } = require("express-validator");
 const bcrypt = require("bcryptjs");
-const crypto = require("crypto");
-const moment = require("moment");
 
-const { Resend } = require("resend");
-const resend = new Resend(process.env.RESEND_API_KEY);
-const FROM = `Acme <onboarding@resend.dev>`;
-
-// const FROM = `Školní Absence <${process.env.EMAIL_FROM}>`;
-
-exports.getResetPassword = (req, res, next) => {
-  if (!req.session.isLoggedIn) {
-    return res.render("auth/resetPassword", {
-      oldInput: {
-        email: undefined,
-        errorMessage: undefined
-      },
-      csrfToken: req.csrfToken()
-    });
-  }
-  res.redirect("/home");
-};
-
-exports.postResetPassword = (req, res, next) => {
-  crypto.randomBytes(32, (err, buffer) => {
-    if (err) {
-      console.log(err);
-      return res.redirect("/home");
-    }
-    const token = buffer.toString("hex");
-    let user;
-    User.findOne({ email: req.body.email.toLowerCase() })
-      .then(userDoc => {
-        if (userDoc) {
-          const resetTokenExp = moment().add(7200000, "ms").toDate();
-          user = userDoc;
-          userDoc.resetToken = token;
-          userDoc.resetTokenExpiration = resetTokenExp;
-          return userDoc.save();
-        }
-        return res.render("auth/resetPassword", {
-          oldInput: {
-            email: req.body.email,
-            errorMessage: "Tento email není registrovaný"
-          },
-          csrfToken: req.csrfToken()
-        });
-      })
-      .then(saved => {
-        if (!user) return;
-        res.redirect("/");
-
-        return resend.emails.send({
-          from: FROM,
-          to: user.email,
-          subject: "Změna hesla",
-          html: `
-            <p>Změna hesla</p>
-            <p>Klikni <a href="${process.env.BACKEND_URL}/reset/${token}">zde</a> pro změnu hesla.</p>
-          `
-        });
-      })
-      .catch(err => {
-        console.log(err);
-      });
-  });
-};
+const PENDING_APPROVAL_MESSAGE =
+  "Čeká se na povolení účtu administrátorem";
 
 exports.getLogin = (req, res, next) => {
   if (!req.session.isLoggedIn) {
+    let infoMessage;
+    if (req.query.registered === "1") {
+      infoMessage = PENDING_APPROVAL_MESSAGE;
+    }
     return res.render("auth/login", {
       csrfToken: req.csrfToken(),
-      errorMessage: undefined
+      errorMessage: undefined,
+      infoMessage,
     });
   }
   res.redirect("/home");
@@ -85,25 +27,33 @@ exports.postLogin = (req, res, next) => {
     if (!user) {
       return res.render("auth/login", {
         csrfToken: req.csrfToken(),
-        errorMessage: "Email tu není registrovaný"
+        errorMessage: "Email tu není registrovaný",
+        infoMessage: undefined,
       });
     }
     bcrypt
       .compare(password, user.password)
       .then(match => {
-        if (match) {
-          req.session.isLoggedIn = true;
-          req.session.user = user;
-          return req.session.save(err => {
-            console.log(err);
-            res.redirect("/home");
-          });
-        } else {
+        if (!match) {
           return res.render("auth/login", {
             csrfToken: req.csrfToken(),
-            errorMessage: "Špatné heslo"
+            errorMessage: "Špatné heslo",
+            infoMessage: undefined,
           });
         }
+        if (user.isVerified !== 1) {
+          return res.render("auth/login", {
+            csrfToken: req.csrfToken(),
+            errorMessage: undefined,
+            infoMessage: PENDING_APPROVAL_MESSAGE,
+          });
+        }
+        req.session.isLoggedIn = true;
+        req.session.user = user;
+        return req.session.save(err => {
+          console.log(err);
+          res.redirect("/home");
+        });
       })
       .catch(err => {
         console.log(err);
@@ -120,9 +70,10 @@ exports.getRegister = (req, res, next) => {
         lastName: "",
         email: "",
         password: "",
-        passwordAgain: ""
+        passwordAgain: "",
+        workplace: "",
       },
-      csrfToken: req.csrfToken()
+      csrfToken: req.csrfToken(),
     });
   }
   res.redirect("/home");
@@ -144,63 +95,27 @@ exports.postRegister = (req, res, next) => {
         lastName,
         email,
         password,
-        passwordAgain: req.body.passwordAgain
+        passwordAgain: req.body.passwordAgain,
+        workplace,
       },
-      csrfToken: req.csrfToken()
+      csrfToken: req.csrfToken(),
     });
   }
 
-  crypto.randomBytes(32, (err, buffer) => {
-    if (err) {
-      console.log(err);
-      return res.redirect("/home");
-    }
-    const token = buffer.toString("hex");
-
-    bcrypt
-      .hash(password, 12)
-      .then(hashedPassword => {
-        const user = new User({
-          firstName,
-          lastName,
-          email: email.toLowerCase(),
-          password: hashedPassword,
-          workplace,
-          registrationToken: token,
-          isVerified: 0
-        });
-        return user.save();
-      })
-      .then(saved => {
-        res.redirect("/");
-
-        return resend.emails.send({
-          from: FROM,
-          to: email,
-          subject: "Ověření účtu",
-          html: `
-            <p>Klikni <a href="${process.env.BACKEND_URL}/verify/${token}">zde</a> pro ověření účtu.</p>
-          `
-        });
-      })
-      .catch(err => {
-        console.log(err);
+  bcrypt
+    .hash(password, 12)
+    .then(hashedPassword => {
+      const user = new User({
+        firstName,
+        lastName,
+        email: email.toLowerCase(),
+        password: hashedPassword,
+        workplace,
+        isVerified: 0,
       });
-  });
-};
-
-exports.getVerify = (req, res, next) => {
-  User.findOne({ registrationToken: req.params.token })
-    .then(userDoc => {
-      if (!userDoc) {
-        return next();
-      }
-      userDoc.isVerified = 1;
-      return userDoc.save();
+      return user.save();
     })
-    .then(saved => {
-      return res.redirect("/login");
-    })
+    .then(() => res.redirect("/login?registered=1"))
     .catch(err => {
       console.log(err);
     });

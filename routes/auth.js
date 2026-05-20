@@ -46,10 +46,6 @@ router.post(
     authController.postNewPassword
 );
 
-router.get('/reset', authController.getResetPassword);
-
-router.post('/resetpassword', authController.postResetPassword);
-
 router.get('/register', authController.getRegister);
 
 router.post(
@@ -105,11 +101,9 @@ router.post(
                 }
                 return true
             }),
-        body(
-            'workplace'
-            )
-            .custom((value, { req }) => {
-                if (value === 'no') {
+        body('workplace').custom((value) => {
+                const { WORKPLACE_IDS } = require('../utils/workplaces');
+                if (!WORKPLACE_IDS.includes(value)) {
                     throw new Error('Zvolte pracoviště');
                 }
                 return true;
@@ -117,8 +111,6 @@ router.post(
     ],
     authController.postRegister
 );
-
-router.get('/verify/:token', authController.getVerify);
 
 router.post('/logout', isAuth, authController.postLogout);
 

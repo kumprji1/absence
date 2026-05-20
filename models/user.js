@@ -25,7 +25,6 @@ const userSchema = new Schema({
     },
     resetToken: String,
     resetTokenExpiration: Date,
-    registrationToken: String,
     isVerified: Number
 });
 

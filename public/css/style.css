@@ -77,6 +77,16 @@ body{
   margin-right: auto;
 }
 
+.auth-info-message {
+  color: #0c5460;
+  background: #d1ecf1;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-top: 12px;
+  display: inline-block;
+  max-width: 90%;
+}
+
 .auth-error-message {
   color: #721c24;
   background: #f8d7da;

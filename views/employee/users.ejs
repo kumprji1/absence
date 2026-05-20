@@ -30,16 +30,7 @@
             <nav>
                 <div class="nav-fostrap">
                     <ul>
-                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'caslav') { %>
-                        <li class="mobItem"><a href="/caslav">Čáslav</a></li>
-                        <% } %>
-                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'kutna_hora') { %>
-                        <li class="mobItem"><a href="/kutna_hora">Kutná Hora</a></li>
-                        <% } %>
-                        <% if (workplaceOfUser === 'vse') { %>
-                        <li class="mobItem"><a class="liActive" href="/users">Uživatelé</a></li>
-                        <li class="mobItem"><a href="/statistics">Statistiky</a></li>
-                        <% } %>
+                        <%- include('../partials/workplace-nav', { workplaceOfUser: workplaceOfUser, activePage: 'users' }) %>
                         <li id="liLogout">
                             <form id="formLogout" action="/logout" method="post">
                                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -97,19 +88,15 @@
                             </td>
                             <td>
                                 <% if (isAdminUser || isSelf) { %>
-                                    <% if (u.workplace === 'vse') { %>Vše (admin)
-                                    <% } else if (u.workplace === 'caslav') { %>Čáslav
-                                    <% } else if (u.workplace === 'kutna_hora') { %>Kutná Hora
-                                    <% } else if (u.workplace === 'hradec') { %>Hradec
-                                    <% } else if (u.workplace === 'trutnov') { %>Trutnov
-                                    <% } else { %><%= u.workplace %><% } %>
+                                    <%= workplaceLabels[u.workplace] || u.workplace %>
                                 <% } else { %>
                                     <form action="/users/workplace" method="post">
                                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                         <input type="hidden" name="userId" value="<%= u._id %>">
                                         <select name="workplace" class="workplace-select">
-                                            <option value="caslav" <%= u.workplace === 'caslav' ? 'selected' : '' %>>Čáslav</option>
-                                            <option value="kutna_hora" <%= u.workplace === 'kutna_hora' ? 'selected' : '' %>>Kutná Hora</option>
+                                            <% workplaces.forEach(function(wp) { %>
+                                            <option value="<%= wp.id %>" <%= u.workplace === wp.id ? 'selected' : '' %>><%= wp.label %></option>
+                                            <% }); %>
                                         </select>
                                     </form>
                                 <% } %>

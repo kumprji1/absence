@@ -16,7 +16,7 @@
       <div class="div-name roundedCorner shadow-div-name">
         <div class="roundedCorner div-name-back-color">
           <h1 class="kalendar-nadpis">Absence</h1>
-          <span>Mateřská škola speciální, Základní škola a Praktická škola Diakonie ČCE Čáslav</span>
+          <span>Základní škola speciální a praktická škola Diakonie ČCE Vrchlabí</span>
         </div>
         <div class="div-cely">
           <div class="inner-shadoow div-cely-in">
@@ -39,9 +39,12 @@
                 <div class="div-registrace-in">
                   <a href="/register"><button type="button" class="btn btn-outline-primary btn-registrace">Registrace</button></a>
                 </div>
+                <% if (infoMessage) { %>
+                  <p class="auth-info-message"><%= infoMessage %></p>
+                <% } %>
                 <% if (errorMessage) { %>
-                  <p style="padding-top: 5px;"><%= errorMessage %></p>
-                 <% } %> 
+                  <p class="auth-error-message"><%= errorMessage %></p>
+                <% } %>
               </div>
             </div>
           </div>

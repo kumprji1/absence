@@ -10,10 +10,7 @@
     <!-- <link rel="stylesheet" href="https://unpkg.com/highlightjs@9.12.0/styles/github.css"> -->
     <link rel="stylesheet" href="/css/style-home-nav.css">
     <link rel="shortcut icon" href="favicon.png" type="image/x-icon">
-    <title>
-        <% if(workplaceOfEvent === 'kutna_hora') { %> Kutná Hora <% } %>
-        <% if(workplaceOfEvent === 'caslav') { %> Čáslav <% } %>
-</title>
+    <title><%= workplaceLabels[workplaceOfEvent] || workplaceOfEvent %></title>
 </head>
 
 <body>
@@ -32,19 +29,7 @@
             <nav>
                 <div class="nav-fostrap">
                     <ul>
-                        <% if (workplaceOfUser !== 'vse') { %>
-                        <li class="mobItem"><a href="/add-event">Přidat absenci</a></li>
-                        <% } %>
-                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'caslav') { %>
-                        <li class="mobItem"><a class="<%= workplaceOfEvent === 'caslav' ? 'liActive' : ''%> " href="/caslav">Čáslav</a></li>
-                        <% } %>
-                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'kutna_hora') { %>
-                        <li class="mobItem"><a class="<%= workplaceOfEvent === 'kutna_hora' ? 'liActive' : ''%> " href="/kutna_hora">Kutná Hora</a></li>
-                        <% } %>
-                        <% if (workplaceOfUser === 'vse') { %>
-                        <li class="mobItem"><a href="/users">Uživatelé</a></li>
-                        <li class="mobItem"><a href="/statistics">Statistiky</a></li>
-                        <% } %>
+                        <%- include('../partials/workplace-nav', { workplaceOfUser: workplaceOfUser, activeWorkplace: workplaceOfEvent, includeAddEvent: true }) %>
                         <li id="liLogout">
                             <form id="formLogout" action="/logout" method="post">
                                 <!-- <a class="submit" href="#">Odhlásit se</button> -->

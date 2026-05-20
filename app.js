@@ -12,7 +12,7 @@ const moment = require('moment');
 
 require('dotenv').config();
 
-const MONGODB_URI = `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASSWORD}@cluster0.ma4wxjq.mongodb.net/${process.env.MONGO_DEFAULT_DATABASE}`;
+const MONGODB_URI = `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASSWORD}@cluster0-sptrm.mongodb.net/${process.env.MONGO_DEFAULT_DATABASE}`;
  
 const app = express();
 const store = new MongoDBStore({
@@ -29,6 +29,7 @@ const csrfProtection = csrf();
 
 const errorController = require('./controllers/error');
 const User = require('./models/user');
+const { WORKPLACES, WORKPLACE_LABELS } = require('./utils/workplaces');
 
 const authRoutes = require('./routes/auth');
 const employeeRoutes = require('./routes/employee');
@@ -48,6 +49,12 @@ app.use(
 );
 
 app.use(csrfProtection);
+
+app.use((req, res, next) => {
+	res.locals.workplaces = WORKPLACES;
+	res.locals.workplaceLabels = WORKPLACE_LABELS;
+	next();
+});
 
 // app.use((req, res, next) => {
 //   res.locals.isAuthenticated = req.session.isLoggedIn;

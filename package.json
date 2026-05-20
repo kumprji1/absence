@@ -35,10 +35,7 @@
     "mongodb": "^3.5.2",
     "mongoose": "^5.8.9",
     "netlify-lambda": "^2.0.16",
-    "nodemailer": "^6.4.2",
-    "nodemailer-sendgrid-transport": "^0.2.0",
     "pickerjs": "^1.2.1",
-    "resend": "^6.5.2",
     "serverless-http": "^3.2.0"
   }
 }

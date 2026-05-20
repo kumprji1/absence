@@ -7,10 +7,11 @@ const crypto = require("crypto");
 const sortUtil = require("../utils/sortUtil");
 const dateUtil = require("../utils/dateUtil");
 const attendanceStats = require("../utils/attendanceStats");
-
-const { Resend } = require("resend");
-const resend = new Resend(process.env.RESEND_API_KEY);
-const FROM = `Acme <onboarding@resend.dev>`;
+const {
+  WORKPLACES,
+  WORKPLACE_IDS,
+  WORKPLACE_LABELS,
+} = require("../utils/workplaces");
 
 const countActiveEmployees = workplace =>
   User.countDocuments({ workplace, isVerified: 1 });
@@ -20,14 +21,6 @@ const STATUS_LABELS = {
   1: "Schváleno",
   2: "Neschváleno",
   3: "Zrušeno",
-};
-
-const WORKPLACE_LABELS = {
-  vse: "Vše (admin)",
-  caslav: "Čáslav",
-  kutna_hora: "Kutná Hora",
-  hradec: "Hradec",
-  trutnov: "Trutnov",
 };
 
 const getLastStatus = event =>
@@ -71,7 +64,7 @@ const getPasswordResetLinkInfo = userDoc => {
 };
 
 const buildUserDetailViewData = async (userId, yearQuery) => {
-  const userDoc = await User.findById(userId).select("-password -registrationToken");
+  const userDoc = await User.findById(userId).select("-password");
   if (!userDoc) return null;
 
   const { passwordResetLink, passwordResetExpiresAt } =
@@ -153,130 +146,68 @@ const buildUserDetailViewData = async (userId, yearQuery) => {
   };
 };
 
-const sendMail = async (to, subject, html) => {
-  try {
-    await resend.emails.send({
-      from: FROM,
-      to,
-      subject,
-      html,
-    });
-  } catch (err) {
-    console.log("Mail send error:", err);
+const renderWorkplaceHome = (workplaceId) => (req, res, next) => {
+  if (req.user.workplace !== "vse" && req.user.workplace !== workplaceId) {
+    return next();
   }
+
+  const dateNoow = moment().add(3600000, "ms").toDate();
+  return Promise.all([
+    Event.find({ toDate: { $gt: dateNoow }, access: workplaceId }),
+    countActiveEmployees(workplaceId),
+  ])
+    .then(([events, numOfEmployees]) => {
+      if (!events) return next();
+      const sortedEvents = events.sort(sortUtil);
+      const arrayOfDates = [];
+      const formattedDatesFrom = [];
+      const formattedDatesTo = [];
+
+      for (let i = 0; i < sortedEvents.length; i++) {
+        const fromDate = sortedEvents[i].fromDate;
+        const toDate = sortedEvents[i].toDate;
+        const lastStatus =
+          sortedEvents[i].responses[sortedEvents[i].responses.length - 1].status;
+
+        if (lastStatus !== 2 && lastStatus !== 3) {
+          dateUtil.findDates(fromDate, toDate, allDatesOfEvent => {
+            dateUtil.addToArrayOfDates(allDatesOfEvent, arrayOfDates);
+          });
+        }
+
+        formattedDatesFrom.push(dateUtil.getFormattedDateWithTime(fromDate));
+        formattedDatesTo.push(dateUtil.getFormattedDateWithTime(toDate));
+      }
+
+      return res.render("employee/home", {
+        events: sortedEvents,
+        workplaceOfEvent: workplaceId,
+        workplaceOfUser: req.user.workplace,
+        userIdAdded: req.user._id,
+        dates: arrayOfDates,
+        formatDatesFrom: formattedDatesFrom,
+        formatDatesTo: formattedDatesTo,
+        numOfEmployees,
+        csrfToken: req.csrfToken(),
+      });
+    })
+    .catch(err => console.log(err));
 };
 
 // směrovač na výpisy absencí, podle pracoviště uživatele
-exports.getHome = (req, res, next) => {
-  if (req.user.workplace === "caslav" || req.user.workplace === "vse") {
-    return res.redirect("/caslav");
+exports.getHome = (req, res) => {
+  if (req.user.workplace === "vse") {
+    return res.redirect(`/${WORKPLACE_IDS[0]}`);
   }
-  if (req.user.workplace === "kutna_hora") {
-    return res.redirect("/kutna_hora");
-  }
-  if (req.user.workplace === "hradec") {
-    return res.redirect("/hradec");
-  }
-  if (req.user.workplace === "trutnov") {
-    return res.redirect("/trutnov");
+  if (WORKPLACE_IDS.includes(req.user.workplace)) {
+    return res.redirect(`/${req.user.workplace}`);
   }
 };
 
-exports.getCaslav = (req, res, next) => {
-  if (req.user.workplace === "vse" || req.user.workplace === "caslav") {
-    let dateNoow = moment().add(3600000, "ms").toDate();
-    return Promise.all([
-      Event.find({ toDate: { $gt: dateNoow }, access: "caslav" }),
-      countActiveEmployees("caslav"),
-    ]).then(([events, numOfEmployees]) => {
-        if (!events) return next();
-        const sortedEvents = events.sort(sortUtil);
-        const arrayOfDates = [];
-        const formattedDatesFrom = [];
-        const formattedDatesTo = [];
-
-        for (let i = 0; i < sortedEvents.length; i++) {
-          const fromDate = sortedEvents[i].fromDate;
-          const toDate = sortedEvents[i].toDate;
-
-          const lastStatus =
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status;
-
-          if (lastStatus !== 2 && lastStatus !== 3) {
-            dateUtil.findDates(fromDate, toDate, allDatesOfEvent => {
-              dateUtil.addToArrayOfDates(allDatesOfEvent, arrayOfDates);
-            });
-          }
-
-          formattedDatesFrom.push(dateUtil.getFormattedDateWithTime(fromDate));
-          formattedDatesTo.push(dateUtil.getFormattedDateWithTime(toDate));
-        }
-
-        return res.render("employee/home", {
-          events: sortedEvents,
-          workplaceOfEvent: "caslav",
-          workplaceOfUser: req.user.workplace,
-          userIdAdded: req.user._id,
-          dates: arrayOfDates,
-          formatDatesFrom: formattedDatesFrom,
-          formatDatesTo: formattedDatesTo,
-          numOfEmployees,
-          csrfToken: req.csrfToken(),
-        });
-      }
-    );
-  }
-  next();
-};
-
-exports.getKutnaHora = (req, res, next) => {
-  if (req.user.workplace === "vse" || req.user.workplace === "kutna_hora") {
-    let dateNoow = moment().add(3600000, "ms").toDate();
-    return Promise.all([
-      Event.find({ toDate: { $gt: dateNoow }, access: "kutna_hora" }),
-      countActiveEmployees("kutna_hora"),
-    ])
-      .then(([events, numOfEmployees]) => {
-        const sortedEvents = events.sort(sortUtil);
-        const arrayOfDates = [];
-        const formattedDatesFrom = [];
-        const formattedDatesTo = [];
-
-        for (let i = 0; i < sortedEvents.length; i++) {
-          const fromDate = sortedEvents[i].fromDate;
-          const toDate = sortedEvents[i].toDate;
-
-          const lastStatus =
-            sortedEvents[i].responses[sortedEvents[i].responses.length - 1]
-              .status;
-
-          if (lastStatus !== 2 && lastStatus !== 3) {
-            dateUtil.findDates(fromDate, toDate, allDatesOfEvent => {
-              dateUtil.addToArrayOfDates(allDatesOfEvent, arrayOfDates);
-            });
-          }
-
-          formattedDatesFrom.push(dateUtil.getFormattedDateWithTime(fromDate));
-          formattedDatesTo.push(dateUtil.getFormattedDateWithTime(toDate));
-        }
-
-        return res.render("employee/home", {
-          events: sortedEvents,
-          workplaceOfEvent: "kutna_hora",
-          workplaceOfUser: req.user.workplace,
-          userIdAdded: req.user._id,
-          dates: arrayOfDates,
-          formatDatesFrom: formattedDatesFrom,
-          formatDatesTo: formattedDatesTo,
-          numOfEmployees,
-          csrfToken: req.csrfToken(),
-        });
-      })
-      .catch(err => console.log(err));
-  }
-  next();
-};
+exports.getVrchlabi = renderWorkplaceHome("vrchlabi");
+exports.getDvur = renderWorkplaceHome("dvur");
+exports.getHradec = renderWorkplaceHome("hradec");
+exports.getTrutnov = renderWorkplaceHome("trutnov");
 
 exports.getEvent = (req, res, next) => {
   const eventId = req.params.eventId;
@@ -370,22 +301,8 @@ exports.postAddEvent = async (req, res, next) => {
   });
 
   try {
-    const saved = await event.save();
-    if (saved) {
-      res.redirect("/");
-
-      let workplaceName = "";
-      if (req.user.workplace === "caslav") workplaceName = "Čáslav";
-      else if (req.user.workplace === "kutna_hora") workplaceName = "Kutná Hora";
-
-      await sendMail(
-        process.env.RECEIVING_EMAIL,
-        "Nová absence",
-        `<p>Byla přidána nová absence.</p>
-         <p>Pracoviště: ${workplaceName}</p>
-         <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${idEvent}">zde</a></p>`
-      );
-    }
+    await event.save();
+    res.redirect("/");
   } catch (err) {
     console.log(err);
   }
@@ -413,33 +330,17 @@ exports.postResponse = async (req, res, next) => {
       date: moment().add(3600000, "ms").toDate(),
     };
 
-    let subjectOfMail = "";
-    let schvalNeschval = "";
-    let sendTo = eventDoc.emailOfCreator;
-
     if (approve === "yes") {
       response.status = 1;
-      subjectOfMail = "Absence schválena";
-      schvalNeschval = "SCHVÁLENA.";
       if (lastStatus === 1) return res.redirect("/event/" + eventDoc._id);
     } else {
       response.status = 2;
-      subjectOfMail = "Absence neschválena";
-      schvalNeschval = "NESCHVÁLENA.";
       if (lastStatus === 2) return res.redirect("/event/" + eventDoc._id);
     }
 
     eventDoc.responses.push(response);
     await eventDoc.save();
-
     res.redirect("/event/" + eventId);
-
-    await sendMail(
-      sendTo,
-      subjectOfMail,
-      `<p>Absence s důvodem: "${eventDoc.description}" byla ${schvalNeschval}</p>
-       <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${eventId}">zde</a></p>`
-    );
   } catch (err) {
     console.log(err);
   }
@@ -454,7 +355,7 @@ exports.getStatistics = async (req, res, next) => {
     }
 
     let workplaceFilter = req.query.workplace || "all";
-    const allowedWorkplaces = ["all", "caslav", "kutna_hora"];
+    const allowedWorkplaces = ["all", ...WORKPLACE_IDS];
     if (!allowedWorkplaces.includes(workplaceFilter)) {
       workplaceFilter = "all";
     }
@@ -537,8 +438,7 @@ exports.getStatistics = async (req, res, next) => {
       workplaceFilter,
       workplaceOptions: [
         { id: "all", label: "Všechna pracoviště" },
-        { id: "caslav", label: "Čáslav" },
-        { id: "kutna_hora", label: "Kutná Hora" },
+        ...WORKPLACES,
       ],
       ratings: attendanceStats.ATTENDANCE_RATINGS,
       workplaceLabels: WORKPLACE_LABELS,
@@ -603,7 +503,7 @@ exports.postGeneratePasswordLink = async (req, res, next) => {
 exports.getUsers = (req, res, next) => {
   User.find()
     .sort({ lastName: 1, firstName: 1 })
-    .select("-password -resetToken -registrationToken")
+    .select("-password -resetToken")
     .then(users => {
       res.render("employee/users", {
         users,
@@ -646,7 +546,7 @@ exports.postUserVerified = (req, res, next) => {
 exports.postUserWorkplace = (req, res, next) => {
   const userId = req.body.userId;
   const workplace = req.body.workplace;
-  const allowed = ["caslav", "kutna_hora", "hradec", "trutnov"];
+  const allowed = WORKPLACE_IDS;
 
   if (!allowed.includes(workplace)) {
     return res.redirect("/users");
@@ -690,15 +590,6 @@ exports.postInvalidate = async (req, res, next) => {
 
     await eventDoc.save();
     res.redirect("/event/" + eventId);
-
-    await sendMail(
-      process.env.RECEIVING_EMAIL,
-      "Absence zrušena",
-      `<p>Absence s důvodem: "${eventDoc.description}" byla zrušena.</p>
-       <p>Kým: ${whoN} ${whoL}</p>
-       <p>Poznámka: ${note}</p>
-       <p>Pro detail klikni <a href="${process.env.BACKEND_URL}/event/${eventId}">zde</a></p>`
-    );
   } catch (err) {
     console.log(err);
   }

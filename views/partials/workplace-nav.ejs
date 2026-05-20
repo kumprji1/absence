@@ -1,0 +1,12 @@
+<% if (typeof includeAddEvent !== 'undefined' && includeAddEvent && workplaceOfUser !== 'vse') { %>
+<li class="mobItem"><a class="<%= typeof activePage !== 'undefined' && activePage === 'add-event' ? 'liActive' : '' %>" href="/add-event">Přidat absenci</a></li>
+<% } %>
+<% workplaces.forEach(function(wp) { %>
+<% if (workplaceOfUser === 'vse' || workplaceOfUser === wp.id) { %>
+<li class="mobItem"><a class="<%= typeof activeWorkplace !== 'undefined' && activeWorkplace === wp.id ? 'liActive' : '' %>" href="/<%= wp.id %>"><%= wp.label %></a></li>
+<% } %>
+<% }); %>
+<% if (workplaceOfUser === 'vse') { %>
+<li class="mobItem"><a class="<%= typeof activePage !== 'undefined' && activePage === 'users' ? 'liActive' : '' %>" href="/users">Uživatelé</a></li>
+<li class="mobItem"><a class="<%= typeof activePage !== 'undefined' && activePage === 'statistics' ? 'liActive' : '' %>" href="/statistics">Statistiky</a></li>
+<% } %>

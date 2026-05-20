@@ -53,16 +53,7 @@
             <nav>
                 <div class="nav-fostrap">
                     <ul>
-                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'caslav') { %>
-                        <li class="mobItem"><a href="/caslav">Čáslav</a></li>
-                        <% } %>
-                        <% if (workplaceOfUser === 'vse' || workplaceOfUser === 'kutna_hora') { %>
-                        <li class="mobItem"><a href="/kutna_hora">Kutná Hora</a></li>
-                        <% } %>
-                        <% if (workplaceOfUser === 'vse') { %>
-                        <li class="mobItem"><a href="/users">Uživatelé</a></li>
-                        <li class="mobItem"><a href="/statistics">Statistiky</a></li>
-                        <% } %>
+                        <%- include('../partials/workplace-nav', { workplaceOfUser: workplaceOfUser }) %>
                         <li id="liLogout">
                             <form id="formLogout" action="/logout" method="post">
                                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
