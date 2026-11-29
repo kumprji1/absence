@@ -10,14 +10,15 @@ const employeeController = require('../controllers/employee');
 const isAuth = require('../middleware/is-auth');
 const isVerified = require('../middleware/is-verified');
 const isAdmin = require('../middleware/is-admin');
+const canViewStats = require('../middleware/can-view-stats');
 
 const router = express.Router();
 
 router.get('/users', isAuth, isVerified, isAdmin, employeeController.getUsers);
 
-router.get('/statistics', isAuth, isVerified, isAdmin, employeeController.getStatistics);
+router.get('/statistics', isAuth, isVerified, canViewStats, employeeController.getStatistics);
 
-router.get('/users/:userId', isAuth, isVerified, isAdmin, employeeController.getUserDetail);
+router.get('/users/:userId', isAuth, isVerified, canViewStats, employeeController.getUserDetail);
 
 router.post(
     '/users/:userId/password-link',
@@ -30,6 +31,15 @@ router.post(
 router.post('/users/verified', isAuth, isVerified, isAdmin, employeeController.postUserVerified);
 
 router.post('/users/workplace', isAuth, isVerified, isAdmin, employeeController.postUserWorkplace);
+
+router.post('/users/role', isAuth, isVerified, isAdmin, employeeController.postUserRole);
+
+router.post(
+    '/event/:eventId/work-absence',
+    isAuth,
+    isVerified,
+    employeeController.postWorkAbsence
+);
 
 router.post('/invalidate', isAuth, isVerified, employeeController.postInvalidate);
 

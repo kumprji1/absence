@@ -67,6 +67,13 @@
     color: #666;
 }
 
+.summary-split {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.8em;
+    color: #666;
+}
+
 .stats-legend {
     background: #fff;
     padding: 16px 20px;

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/css/style-home-nav.css">
   <link rel="stylesheet" href="/css/picker.css">
   <link rel="stylesheet" href="/css/main.css">
-  <link rel="stylesheet" href="/css/event.css">
+  <link rel="stylesheet" href="/css/event.css?v=3">
   <link rel="shortcut icon" href="favicon.png" type="image/x-icon">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>Přidat absenci</title>
@@ -94,6 +94,12 @@
                 <p for="label">Popis</p>
                 <textarea class="dataItem reasonOfAbsent" name="description" id="" cols="30" rows="5"
                   placeholder="Napište důvod (povinné)"><% if (oldInput) { %><%=oldInput%><% } %></textarea>
+              </div>
+              <div class="content-center-item">
+                <label class="work-absence-choice">
+                  <input type="checkbox" name="isWorkAbsence" value="1" <%= oldWorkAbsence ? 'checked' : '' %>>
+                  <span><strong>Pracovní absence</strong> (z vůle školy)</span>
+                </label>
               </div>
               <div class="content-center-item">
                 <p>Kontrola data</p>

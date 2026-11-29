@@ -300,6 +300,23 @@
     fill: currentColor;
 }
 
+.absence-kind {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+.absence-kind-work {
+    background: #e3f2fd;
+    color: #0d47a1;
+}
+
+.absence-kind-personal {
+    background: #f5f5f5;
+    color: #444;
+}
+
 @media (max-width: 768px) {
     .users-table th:nth-child(3),
     .users-table td:nth-child(3) {

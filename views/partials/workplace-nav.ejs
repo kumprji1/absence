@@ -8,5 +8,7 @@
 <% }); %>
 <% if (workplaceOfUser === 'vse') { %>
 <li class="mobItem"><a class="<%= typeof activePage !== 'undefined' && activePage === 'users' ? 'liActive' : '' %>" href="/users">Uživatelé</a></li>
+<% } %>
+<% if (workplaceOfUser === 'vse' || isHeadUser) { %>
 <li class="mobItem"><a class="<%= typeof activePage !== 'undefined' && activePage === 'statistics' ? 'liActive' : '' %>" href="/statistics">Statistiky</a></li>
 <% } %>

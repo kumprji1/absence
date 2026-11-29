@@ -23,6 +23,11 @@ const userSchema = new Schema({
         type: String,
         required: true
     },
+    role: {
+        type: String,
+        enum: ["employee", "head"],
+        default: "employee"
+    },
     resetToken: String,
     resetTokenExpiration: Date,
     isVerified: Number

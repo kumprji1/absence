@@ -194,11 +194,14 @@ exports.HOURS_PER_WORKDAY = HOURS_PER_WORKDAY;
 exports.getRatingByLevel = level =>
   ATTENDANCE_RATINGS.find(r => r.level === level) || ATTENDANCE_RATINGS[2];
 
-exports.buildUserAttendanceStats = (user, events, year) => {
+exports.buildUserAttendanceStats = (user, events, year, options = {}) => {
+  const includeWorkAbsences = options.includeWorkAbsences === true;
   const { yearStart, yearEnd } = getYearRange(year);
   const potentialWorkHours = countPotentialWorkHours(yearStart, yearEnd);
 
-  let workHoursAbsent = 0;
+  let countedWorkHours = 0;
+  let personalWorkHours = 0;
+  let workAbsenceHours = 0;
   let totalHoursAbsent = 0;
   let absenceCount = 0;
 
@@ -209,17 +212,24 @@ exports.buildUserAttendanceStats = (user, events, year) => {
       yearStart,
       yearEnd
     );
-    workHoursAbsent += workHours;
-    totalHoursAbsent += totalHours;
-    absenceCount++;
+    const duty = event.isWorkAbsence === true;
+    if (duty) workAbsenceHours += workHours;
+    else personalWorkHours += workHours;
+
+    if (includeWorkAbsences || !duty) {
+      countedWorkHours += workHours;
+      totalHoursAbsent += totalHours;
+      absenceCount++;
+    }
   });
 
   const absenceRate =
     potentialWorkHours > 0
-      ? (workHoursAbsent / potentialWorkHours) * 100
+      ? (countedWorkHours / potentialWorkHours) * 100
       : 0;
   const ratingLevel = getRatingLevel(absenceRate);
   const rating = exports.getRatingByLevel(ratingLevel);
+  const round = hours => Math.round(hours * 10) / 10;
 
   return {
     userId: user._id.toString(),
@@ -227,12 +237,16 @@ exports.buildUserAttendanceStats = (user, events, year) => {
     lastName: user.lastName,
     email: user.email,
     workplace: user.workplace,
-    workHoursAbsent: Math.round(workHoursAbsent * 10) / 10,
-    totalHoursAbsent: Math.round(totalHoursAbsent * 10) / 10,
+    workHoursAbsent: round(countedWorkHours),
+    personalWorkHours: round(personalWorkHours),
+    workAbsenceHours: round(workAbsenceHours),
+    totalHoursAbsent: round(totalHoursAbsent),
     absenceCount,
     potentialWorkHours,
     absenceRate: Math.round(absenceRate * 10) / 10,
-    workHoursFormatted: formatHours(workHoursAbsent),
+    workHoursFormatted: formatHours(countedWorkHours),
+    personalHoursFormatted: formatHours(personalWorkHours),
+    workAbsenceHoursFormatted: formatHours(workAbsenceHours),
     totalHoursFormatted: formatHours(totalHoursAbsent),
     potentialHoursFormatted: formatHours(potentialWorkHours),
     ratingLevel,

@@ -66,30 +66,29 @@
                 </div>
                 <div class="content-left">
                     <% if (events) { %>
-                    <% for( let i = 0; i < events.length; i++ ) { let status = events[i].responses[events[i].responses.length - 1].status; %>
-                    <% if (events[i].userId.toString() === userIdAdded.toString() || workplaceOfUser === 'vse') { %>
+                    <% for( let i = 0; i < events.length; i++ ) {
+                        let status = events[i].responses[events[i].responses.length - 1].status;
+                        let canOpen = events[i].userId.toString() === userIdAdded.toString() || workplaceOfUser === 'vse' || isHeadUser;
+                    %>
+                    <% if (canOpen) { %>
                     <a href="event/<%=events[i]._id%>">
                         <% } %>
 
                         <div class="content-left-item  
-                        <%= events[i].userId.toString() === userIdAdded.toString() && status === 0 || 
-                        workplaceOfUser === 'vse' && status === 0 ? ' content-event-blue-shadow ' : ''%>
+                        <%= canOpen && status === 0 ? ' content-event-blue-shadow ' : ''%>
                         <%= status === 0 ? ' content-left-item-0 '  : ' '%> 
-                        <%= events[i].userId.toString() === userIdAdded.toString() && status === 3 || 
-                        workplaceOfUser === 'vse' && status === 3 ? ' content-event-grey-shadow ' : ''%>
+                        <%= canOpen && status === 3 ? ' content-event-grey-shadow ' : ''%>
                         <%= status === 3 ? ' content-left-item-3 '  : ' '%> 
-                        <%= events[i].userId.toString() === userIdAdded.toString() && status === 1 || 
-                        workplaceOfUser === 'vse' && status === 1 ? ' content-event-green-shadow ' : ''%>
+                        <%= canOpen && status === 1 ? ' content-event-green-shadow ' : ''%>
                         <%= status === 1 ? ' content-left-item-1 '  : ' '%> 
-                        <%= events[i].userId.toString() === userIdAdded.toString() && status === 2 || 
-                        workplaceOfUser === 'vse' && status === 2 ? ' content-event-red-shadow ' : ''%>
+                        <%= canOpen && status === 2 ? ' content-event-red-shadow ' : ''%>
                         <%= status === 2 ? ' content-left-item-2 '  : ' '%> 
                         ">
                             <p>Od: <%= formatDatesFrom[i] %></p>
                             <p>Do: <%= formatDatesTo[i] %></p>
                             <p><%= events[i].firstNameWas %> <%= events[i].lastNameWas %></p>
                         </div>
-                        <% if (events[i].userId.toString() === userIdAdded.toString() || workplaceOfUser === 'vse') { %>
+                        <% if (canOpen) { %>
                     </a>
                     <% } %>
                     <% } %>   

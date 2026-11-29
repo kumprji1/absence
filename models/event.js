@@ -19,6 +19,10 @@ const eventSchema = new Schema({
         type: String,
         required: true
     },
+    isWorkAbsence: {
+        type: Boolean,
+        default: false
+    },
     access: {
         type: String,
         required: true

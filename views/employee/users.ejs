@@ -20,7 +20,7 @@
                 $('.nav-fostrap').toggleClass('visible');
                 $('body').toggleClass('cover-bg');
             });
-            $('.workplace-select').on('change', function () {
+            $('.workplace-select, .role-select').on('change', function () {
                 $(this).closest('form').submit();
             });
         });
@@ -54,6 +54,7 @@
                             <th>Email</th>
                             <th>Stav účtu</th>
                             <th>Pracoviště</th>
+                            <th>Role</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -97,6 +98,20 @@
                                             <% workplaces.forEach(function(wp) { %>
                                             <option value="<%= wp.id %>" <%= u.workplace === wp.id ? 'selected' : '' %>><%= wp.label %></option>
                                             <% }); %>
+                                        </select>
+                                    </form>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (isAdminUser || isSelf) { %>
+                                    <%= isAdminUser ? 'Admin' : (u.role === 'head' ? 'Vedoucí' : 'Zaměstnanec') %>
+                                <% } else { %>
+                                    <form action="/users/role" method="post">
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                        <input type="hidden" name="userId" value="<%= u._id %>">
+                                        <select name="role" class="role-select">
+                                            <option value="employee" <%= u.role === 'head' ? '' : 'selected' %>>Zaměstnanec</option>
+                                            <option value="head" <%= u.role === 'head' ? 'selected' : '' %>>Vedoucí</option>
                                         </select>
                                     </form>
                                 <% } %>

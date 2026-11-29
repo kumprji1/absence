@@ -30,6 +30,7 @@ const csrfProtection = csrf();
 const errorController = require('./controllers/error');
 const User = require('./models/user');
 const { WORKPLACES, WORKPLACE_LABELS } = require('./utils/workplaces');
+const { isAdmin, isHead } = require('./utils/roles');
 
 const authRoutes = require('./routes/auth');
 const employeeRoutes = require('./routes/employee');
@@ -53,6 +54,8 @@ app.use(csrfProtection);
 app.use((req, res, next) => {
 	res.locals.workplaces = WORKPLACES;
 	res.locals.workplaceLabels = WORKPLACE_LABELS;
+	res.locals.isAdminUser = false;
+	res.locals.isHeadUser = false;
 	next();
 });
 
@@ -69,6 +72,8 @@ app.use((req, res, next) => {
 	User.findById(req.session.user._id)
 		.then((user) => {
 			req.user = user;
+			res.locals.isAdminUser = isAdmin(user);
+			res.locals.isHeadUser = isHead(user);
 			next();
 		})
 		.catch((err) => console.log(err));

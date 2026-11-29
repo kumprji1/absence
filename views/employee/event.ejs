@@ -71,6 +71,20 @@
               <p class="dataItem"><%= event.description %></p>
             </div>
             <div class="content-center-item">
+              <p class="label">Typ:</p>
+              <% if (canEditWorkAbsence) { %>
+              <form class="dataItem work-absence-form" action="/event/<%= event._id %>/work-absence" method="post">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <select class="absence-type-select" name="isWorkAbsence" onchange="this.form.submit()">
+                  <option value="0" <%= event.isWorkAbsence === true ? '' : 'selected' %>>Osobní absence</option>
+                  <option value="1" <%= event.isWorkAbsence === true ? 'selected' : '' %>>Pracovní absence</option>
+                </select>
+              </form>
+              <% } else { %>
+              <p class="dataItem"><%= event.isWorkAbsence === true ? 'Pracovní absence' : 'Osobní absence' %></p>
+              <% } %>
+            </div>
+            <div class="content-center-item">
               <p class="label">Od:</p>
               <p class="dataItem"><%= dateFrom %></p>
             </div>
@@ -207,8 +221,7 @@
                 </button>
               </div>
             </form>
-            <% } %> <% } %> <% if (workplaceOfUser !== 'vse' &&
-            event.responses[event.responses.length - 1].status !== 3) { %>
+            <% } %> <% } %> <% if (canInvalidate) { %>
             <div class="content-center-item">
               <button id="trysend" class="btnInvalidate">Zrušit absenci</button>
             </div>

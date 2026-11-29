@@ -12,6 +12,7 @@ const {
   WORKPLACE_IDS,
   WORKPLACE_LABELS,
 } = require("../utils/workplaces");
+const { isAdmin, isHead, canViewWorkplace } = require("../utils/roles");
 
 const countActiveEmployees = workplace =>
   User.countDocuments({ workplace, isVerified: 1 });
@@ -126,6 +127,7 @@ const buildUserDetailViewData = async (userId, yearQuery) => {
       return {
         _id: event._id,
         description: event.description,
+        isWorkAbsence: event.isWorkAbsence === true,
         fromFormatted: dateUtil.getFormattedDateWithTime(event.fromDate),
         toFormatted: dateUtil.getFormattedDateWithTime(event.toDate),
         daysInYear,
@@ -214,10 +216,10 @@ exports.getEvent = (req, res, next) => {
   Event.findOne({ _id: eventId })
     .then(eventDoc => {
       if (!eventDoc) return next();
-      if (
-        eventDoc.userId.toString() === req.user._id.toString() ||
-        req.user.workplace === "vse"
-      ) {
+      const isOwner =
+        eventDoc.userId.toString() === req.user._id.toString();
+      if (isOwner || canViewWorkplace(req.user, eventDoc.access)) {
+        const lastStatus = getLastStatus(eventDoc);
         const dateOfCreate = dateUtil.getFormattedDateWithTime(
           eventDoc.createDate
         );
@@ -235,6 +237,8 @@ exports.getEvent = (req, res, next) => {
           createdAt: dateOfCreate,
           dateFrom,
           dateTo,
+          canInvalidate: isOwner && lastStatus !== 3,
+          canEditWorkAbsence: canViewWorkplace(req.user, eventDoc.access),
           csrfToken: req.csrfToken(),
         });
       }
@@ -255,6 +259,7 @@ exports.getAddEvent = (req, res, next) => {
     workplaceOfUser: req.user.workplace,
     errorMessage: undefined,
     oldInput: undefined,
+    oldWorkAbsence: false,
     dateFrom,
     dateTo,
     csrfToken: req.csrfToken(),
@@ -277,6 +282,7 @@ exports.postAddEvent = async (req, res, next) => {
       workplaceOfUser: req.user.workplace,
       errorMessage: errors.array()[0].msg,
       oldInput: req.body.description,
+      oldWorkAbsence: req.body.isWorkAbsence === "1",
       dateFrom,
       dateTo,
       csrfToken: req.csrfToken(),
@@ -292,6 +298,7 @@ exports.postAddEvent = async (req, res, next) => {
     fromDate: req.body.from,
     toDate: req.body.to,
     description: desc,
+    isWorkAbsence: req.body.isWorkAbsence === "1",
     access: req.user.workplace,
     userId: req.user._id,
     firstNameWas: req.user.firstName,
@@ -309,6 +316,10 @@ exports.postAddEvent = async (req, res, next) => {
 };
 
 exports.postResponse = async (req, res, next) => {
+  if (!isAdmin(req.user)) {
+    return res.redirect("/home");
+  }
+
   const whoN = req.user.firstName;
   const whoL = req.user.lastName;
   const note = req.body.note;
@@ -355,10 +366,17 @@ exports.getStatistics = async (req, res, next) => {
     }
 
     let workplaceFilter = req.query.workplace || "all";
-    const allowedWorkplaces = ["all", ...WORKPLACE_IDS];
-    if (!allowedWorkplaces.includes(workplaceFilter)) {
-      workplaceFilter = "all";
+    const headView = isHead(req.user);
+    if (headView) {
+      workplaceFilter = req.user.workplace;
+    } else {
+      const allowedWorkplaces = ["all", ...WORKPLACE_IDS];
+      if (!allowedWorkplaces.includes(workplaceFilter)) {
+        workplaceFilter = "all";
+      }
     }
+
+    const includeWorkAbsences = req.query.includeWork === "1";
 
     const userQuery = { isVerified: 1, workplace: { $ne: "vse" } };
     if (workplaceFilter !== "all") {
@@ -400,33 +418,28 @@ exports.getStatistics = async (req, res, next) => {
       attendanceStats.buildUserAttendanceStats(
         user,
         eventsByUser[user._id.toString()] || [],
-        selectedYear
+        selectedYear,
+        { includeWorkAbsences }
       )
     );
 
     userStats.sort((a, b) => b.workHoursAbsent - a.workHoursAbsent);
 
+    const round1 = value => Math.round(value * 10) / 10;
+    const sumHours = key => userStats.reduce((s, u) => s + u[key], 0);
+
     const teamSummary = {
       userCount: userStats.length,
-      totalWorkHoursAbsent:
-        Math.round(
-          userStats.reduce((s, u) => s + u.workHoursAbsent, 0) * 10
-        ) / 10,
+      totalWorkHoursAbsent: round1(sumHours("workHoursAbsent")),
+      totalPersonalHours: round1(sumHours("personalWorkHours")),
+      totalWorkAbsenceHours: round1(sumHours("workAbsenceHours")),
       avgWorkHoursAbsent:
         userStats.length > 0
-          ? Math.round(
-              (userStats.reduce((s, u) => s + u.workHoursAbsent, 0) /
-                userStats.length) *
-                10
-            ) / 10
+          ? round1(sumHours("workHoursAbsent") / userStats.length)
           : 0,
       avgAbsenceRate:
         userStats.length > 0
-          ? Math.round(
-              (userStats.reduce((s, u) => s + u.absenceRate, 0) /
-                userStats.length) *
-                10
-            ) / 10
+          ? round1(sumHours("absenceRate") / userStats.length)
           : 0,
     };
 
@@ -445,33 +458,48 @@ exports.getStatistics = async (req, res, next) => {
       workHoursPerDay: attendanceStats.HOURS_PER_WORKDAY,
       workplaceOfUser: req.user.workplace,
       activePage: "statistics",
+      includeWorkAbsences,
+      lockWorkplace: headView,
       csrfToken: req.csrfToken(),
     });
   } catch (err) {
     console.log(err);
-    res.redirect("/users");
+    res.redirect(isAdmin(req.user) ? "/users" : "/home");
   }
 };
 
 exports.getUserDetail = async (req, res, next) => {
   const userId = req.params.userId;
+  const admin = isAdmin(req.user);
+  const fallback = admin ? "/users" : "/statistics";
   if (!mongoose.Types.ObjectId.isValid(userId)) {
-    return res.redirect("/users");
+    return res.redirect(fallback);
   }
 
   try {
     const data = await buildUserDetailViewData(userId, req.query.year);
-    if (!data) return res.redirect("/users");
+    if (!data) return res.redirect(fallback);
+
+    if (
+      isHead(req.user) &&
+      (data.user.isVerified !== 1 ||
+        !canViewWorkplace(req.user, data.user.workplace))
+    ) {
+      return res.redirect("/statistics");
+    }
 
     res.render("employee/user-detail", {
       ...data,
       workplaceOfUser: req.user.workplace,
       csrfToken: req.csrfToken(),
       linkGenerated: req.query.linkGenerated === "1",
+      canManageAccount: admin,
+      backHref: admin ? "/users" : "/statistics",
+      backLabel: admin ? "Zpět na seznam uživatelů" : "Zpět na statistiky",
     });
   } catch (err) {
     console.log(err);
-    res.redirect("/users");
+    res.redirect(fallback);
   }
 };
 
@@ -570,6 +598,52 @@ exports.postUserWorkplace = (req, res, next) => {
     });
 };
 
+exports.postUserRole = (req, res, next) => {
+  const userId = req.body.userId;
+  const role = req.body.role;
+
+  if (role !== "employee" && role !== "head") {
+    return res.redirect("/users");
+  }
+  if (userId === req.user._id.toString()) {
+    return res.redirect("/users");
+  }
+
+  User.findById(userId)
+    .then(user => {
+      if (!user || user.workplace === "vse") return null;
+      if (role === "head" && !WORKPLACE_IDS.includes(user.workplace)) return null;
+      user.role = role;
+      return user.save();
+    })
+    .then(() => res.redirect("/users"))
+    .catch(err => {
+      console.log(err);
+      res.redirect("/users");
+    });
+};
+
+exports.postWorkAbsence = async (req, res, next) => {
+  const eventId = req.params.eventId;
+  if (!mongoose.Types.ObjectId.isValid(eventId)) {
+    return res.redirect("/home");
+  }
+
+  try {
+    const eventDoc = await Event.findById(eventId);
+    if (!eventDoc) return next();
+    if (!canViewWorkplace(req.user, eventDoc.access)) {
+      return res.redirect("/home");
+    }
+    eventDoc.isWorkAbsence = req.body.isWorkAbsence === "1";
+    await eventDoc.save();
+    res.redirect("/event/" + eventId);
+  } catch (err) {
+    console.log(err);
+    res.redirect("/event/" + eventId);
+  }
+};
+
 exports.postInvalidate = async (req, res, next) => {
   const whoN = req.user.firstName;
   const whoL = req.user.lastName;
@@ -579,6 +653,9 @@ exports.postInvalidate = async (req, res, next) => {
   try {
     const eventDoc = await Event.findOne({ _id: eventId });
     if (!eventDoc) return next();
+    if (eventDoc.userId.toString() !== req.user._id.toString()) {
+      return res.redirect("/home");
+    }
 
     eventDoc.responses.push({
       firstName: whoN,

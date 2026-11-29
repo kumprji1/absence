@@ -308,3 +308,43 @@ textarea {
         text-align: right;
     }
 }
+
+.work-absence-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 420px;
+    text-align: left;
+    line-height: 1.2;
+}
+
+.work-absence-choice input[type="checkbox"] {
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+.work-absence-choice strong {
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-weight: 700;
+}
+
+.work-absence-hint {
+    color: #666;
+    font-size: 0.9em;
+    margin: 4px auto 0;
+    max-width: 420px;
+}
+
+form.work-absence-form {
+    width: 47%;
+    display: inline-block;
+    text-align: left;
+    margin: 0;
+    vertical-align: middle;
+}
+
+.absence-type-select {
+    font-family: inherit;
+    font-size: 100%;
+    padding: 4px 6px;
+}
