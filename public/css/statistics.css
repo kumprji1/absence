@@ -240,18 +240,8 @@
     font-style: italic;
 }
 
-.stats-toggle-hint {
-    font-size: 0.8em;
-    color: #999;
-    margin-left: auto;
-}
-
 @media (max-width: 768px) {
     .stats-user-metrics {
         width: 100%;
-    }
-
-    .stats-toggle-hint {
-        display: none;
     }
 }

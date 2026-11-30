@@ -11,6 +11,7 @@ const ATTENDANCE_RATINGS = [
     shortLabel: "Výborná docházka",
     icon: "shield-check",
     colorClass: "rating-1",
+    rangeLabel: "do 80 h",
     bullets: [
       "Docházka je výborná a spolehlivá.",
       "Absence jsou minimální a vždy včas komunikované.",
@@ -24,6 +25,7 @@ const ATTENDANCE_RATINGS = [
     shortLabel: "Velmi dobrá docházka",
     icon: "thumb-up",
     colorClass: "rating-2",
+    rangeLabel: "do 120 h",
     bullets: [
       "Docházka je velmi dobrá.",
       "Občasné absence nenarušují chod školy.",
@@ -37,37 +39,40 @@ const ATTENDANCE_RATINGS = [
     shortLabel: "Standardní docházka",
     icon: "balance",
     colorClass: "rating-3",
+    rangeLabel: "do 200 h",
     bullets: [
       "Docházka odpovídá běžnému standardu.",
       "Absence jsou většinou omluvené a zvládnuté.",
-      "Je prostor pro lepší organizaci a včasnější komunikaci.",
-      "Tým občas musí více přebírat povinnosti.",
+      "Včasná domluva pomáhá vše hladce pokrýt.",
+      "Tým situaci zvládá a zastoupení se daří zajistit.",
     ],
   },
   {
     level: 4,
-    title: "Slabší docházka",
-    shortLabel: "Slabší docházka",
+    title: "Docházka s rezervou",
+    shortLabel: "S rezervou",
     icon: "warning",
     colorClass: "rating-4",
+    rangeLabel: "do 250 h",
     bullets: [
-      "Častější absence komplikují chod týmu.",
-      "Komunikace o nepřítomnosti není vždy včasná.",
-      "Kolegové musí pravidelně zajišťovat zastupování.",
-      "Je potřeba větší spolehlivost a zodpovědnost.",
+      "Absence jsou častější, situace je ale zvládnutelná.",
+      "Včasná domluva pomáhá týmu se v klidu připravit.",
+      "Zastupování se daří zajistit, když je o něm včas vědět.",
+      "Malý posun v plánování může kolegům hodně ulehčit.",
     ],
   },
   {
     level: 5,
-    title: "Výrazný problém s docházkou",
-    shortLabel: "Výrazný problém",
+    title: "Vyšší míra absencí",
+    shortLabel: "Vyšší absence",
     icon: "alert",
     colorClass: "rating-5",
+    rangeLabel: "nad 250 h",
     bullets: [
-      "Absence výrazně ovlivňují fungování školy a týmu.",
-      "Nepřítomnost je často obtížně plánovatelná nebo komunikovaná.",
-      "Dochází k přetěžování kolegů a narušování organizace práce.",
-      "Je nutné výrazné zlepšení přístupu k pracovní docházce a spolupráci.",
+      "Absence jsou vyšší a stojí za společnou domluvu.",
+      "Čím dříve se nepřítomnost oznámí, tím snáz se naplánuje zastoupení.",
+      "Tým ocení, když se dopady na kolegy daří co nejvíc zmírnit.",
+      "Společně lze najít způsob, jak docházku postupně vylepšit.",
     ],
   },
 ];
@@ -154,11 +159,11 @@ const sumHoursInRange = (fromDate, toDate, yearStart, yearEnd, dayCalculator) =>
   return total;
 };
 
-const getRatingLevel = absenceRatePercent => {
-  if (absenceRatePercent < 1) return 1;
-  if (absenceRatePercent < 2.5) return 2;
-  if (absenceRatePercent < 5) return 3;
-  if (absenceRatePercent < 10) return 4;
+const getRatingLevel = workHours => {
+  if (workHours <= 80) return 1;
+  if (workHours <= 120) return 2;
+  if (workHours <= 200) return 3;
+  if (workHours <= 250) return 4;
   return 5;
 };
 
@@ -227,7 +232,7 @@ exports.buildUserAttendanceStats = (user, events, year, options = {}) => {
     potentialWorkHours > 0
       ? (countedWorkHours / potentialWorkHours) * 100
       : 0;
-  const ratingLevel = getRatingLevel(absenceRate);
+  const ratingLevel = getRatingLevel(countedWorkHours);
   const rating = exports.getRatingByLevel(ratingLevel);
   const round = hours => Math.round(hours * 10) / 10;
 

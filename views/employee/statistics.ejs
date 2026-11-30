@@ -58,7 +58,7 @@
                 <p class="stats-intro">
                     Přehled absencí napříč uživateli. Metrika <strong>pracovní doba (8:00–16:00)</strong>
                     počítá pouze hodiny nepřítomnosti v pracovní době o pracovních dnech (po–pá).
-                    Hodnocení 1–5 vychází z podílu těchto hodin vůči možné pracovní době v roce.
+                    Hodnocení 1–5 vychází z počtu těchto hodin za rok: 1 do 80 h, 2 do 120 h, 3 do 200 h, 4 do 250 h a 5 nad 250 h.
                     Pracovní absence (školení, akce, jiné pracoviště) se do hodnocení započítají jen tehdy, když je tak zvoleno ve filtru. Osobní a pracovní hodiny jsou vidět vždy.
                 </p>
 
@@ -133,7 +133,7 @@
                             <% } %>
                             <div>
                                 <strong><%= rating.level %>. <%= rating.title %></strong>
-                                <%= rating.bullets[0] %>
+                                <%= rating.rangeLabel %> — <%= rating.bullets[0] %>
                             </div>
                         </div>
                         <% } %>
@@ -187,12 +187,7 @@
                                     <svg class="metric-icon" viewBox="0 0 24 24"><path d="M3.5 18.5 9 13l3 3 7-8 1.5 1.5-8.5 9.5-3-3-5 5z"/></svg>
                                     <strong><%= u.absenceRate %>%</strong> prac. doby
                                 </span>
-                                <span class="stats-metric">
-                                    <svg class="metric-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.3-13H11v6l4.6 2.7.7-1.2-3.9-2.3V7z"/></svg>
-                                    celkem <strong><%= u.totalHoursFormatted %></strong>
-                                </span>
                             </div>
-                            <span class="stats-toggle-hint">Klikněte pro detail hodnocení</span>
                         </div>
                         <div class="stats-user-detail">
                             <p><strong><%= r.level %>. <%= r.title %></strong></p>
